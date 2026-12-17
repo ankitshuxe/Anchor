@@ -167,7 +167,7 @@ export default function WelcomeScreen({ theme, onStart }) {
             }
           }} 
           theme={theme} 
-          size="lg"
+          size="md"
           pill
           variant="primary"
         />

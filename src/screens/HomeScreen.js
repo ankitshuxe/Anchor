@@ -1,8 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { format, isSameDay } from 'date-fns';
-import { Plus, Sparkle } from 'phosphor-react-native';
+import { sortTasks } from '../lib/taskSort';
+import { Plus, Sparkle, ClockCounterClockwise } from 'phosphor-react-native';
 import { useAnchorStore } from '../store/useAnchorStore';
 import TodayHeaderCard from '../components/TodayHeaderCard';
 import WeeklyCalendar from '../components/WeeklyCalendar';
@@ -11,6 +12,7 @@ import TaskCard from '../components/TaskCard';
 import GoalCard from '../components/GoalCard';
 import ItemDetailOverlay from '../components/ItemDetailOverlay';
 import HabitDetailModal from '../components/HabitDetailModal';
+import OverdueTriageSheet from '../components/OverdueTriageSheet';
 import { Body, Caption, StaggeredItem } from '../design-system';
 
 export default function HomeScreen({ theme }) {
@@ -22,6 +24,9 @@ export default function HomeScreen({ theme }) {
   const deleteHabit = useAnchorStore((state) => state.deleteHabit);
   const toggleTask = useAnchorStore((state) => state.toggleTask);
   const deleteTask = useAnchorStore((state) => state.deleteTask);
+  const moveTaskToDate = useAnchorStore((state) => state.moveTaskToDate);
+  const moveAllOverdueToToday = useAnchorStore((state) => state.moveAllOverdueToToday);
+  const dropOverdueTasks = useAnchorStore((state) => state.dropOverdueTasks);
   const toggleGoalComplete = useAnchorStore((state) => state.toggleGoalComplete);
   const toggleGoalMilestone = useAnchorStore((state) => state.toggleGoalMilestone);
   const deleteGoal = useAnchorStore((state) => state.deleteGoal);
@@ -32,6 +37,24 @@ export default function HomeScreen({ theme }) {
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [selectedItem, setSelectedItem] = useState(null); // { type: 'task'|'habit'|'goal', id }
   const [statsHabitId, setStatsHabitId] = useState(null);
+  const [triageVisible, setTriageVisible] = useState(false);
+  const hasAutoPromptedTriage = useRef(false);
+
+  const todayActualStr = format(new Date(), 'yyyy-MM-dd');
+  const overdueTasks = useMemo(
+    () =>
+      sortTasks(
+        tasks.filter((t) => !t.completed && t.date && t.date < todayActualStr)
+      ),
+    [tasks, todayActualStr]
+  );
+
+  useEffect(() => {
+    if (!hasAutoPromptedTriage.current && overdueTasks.length > 0) {
+      hasAutoPromptedTriage.current = true;
+      setTriageVisible(true);
+    }
+  }, [overdueTasks.length]);
 
   const isTodaySelected = isSameDay(selectedDate, new Date());
   const dateStr = format(selectedDate, 'yyyy-MM-dd');
@@ -50,7 +73,7 @@ export default function HomeScreen({ theme }) {
   );
 
   const todaysTasks = useMemo(
-    () => tasks.filter((t) => t.date === dateStr),
+    () => sortTasks(tasks.filter((t) => t.date === dateStr)),
     [tasks, dateStr]
   );
 
@@ -66,19 +89,6 @@ export default function HomeScreen({ theme }) {
 
   const totalDaily = todaysHabits.length + todaysTasks.length;
   const completedDaily = completedHabits + completedTasks;
-
-  const durationLabel = useMemo(() => {
-    const totalMins = todaysTasks.reduce((sum, t) => sum + (t.duration || 0), 0);
-    if (totalMins === 0) return null;
-    const doneMins = todaysTasks.reduce(
-      (sum, t) => sum + (t.completed ? t.duration || 0 : 0),
-      0
-    );
-    if (totalMins >= 60) {
-      return `${(doneMins / 60).toFixed(1)}/${(totalMins / 60).toFixed(1)}h`;
-    }
-    return `${doneMins}/${totalMins}m`;
-  }, [todaysTasks]);
 
   const groupedTasks = useMemo(() => {
     const hasTimedTask = todaysTasks.some((t) => !!t.time);
@@ -185,7 +195,6 @@ export default function HomeScreen({ theme }) {
           subtitle={format(selectedDate, 'EEEE, d MMM')}
           completedCount={completedDaily}
           totalCount={totalDaily}
-          durationLabel={durationLabel}
           onPress={() => setSelectedDate(new Date())}
           theme={theme}
         />
@@ -215,6 +224,25 @@ export default function HomeScreen({ theme }) {
             </Body>
           </TouchableOpacity>
         ) : null}
+
+        {/* Overdue Triage Banner */}
+        {isTodaySelected && overdueTasks.length > 0 && (
+          <TouchableOpacity
+            onPress={() => setTriageVisible(true)}
+            activeOpacity={0.8}
+            style={[
+              styles.nudgeCard,
+              { backgroundColor: theme.surfaceMuted, borderColor: theme.border },
+            ]}
+          >
+            <View style={[styles.nudgeIcon, { backgroundColor: theme.background }]}>
+              <ClockCounterClockwise size={14} color={theme.text} weight="bold" />
+            </View>
+            <Body color={theme.text} style={styles.nudgeText} numberOfLines={1}>
+              {overdueTasks.length} unfinished {overdueTasks.length === 1 ? 'task' : 'tasks'} from earlier · Review
+            </Body>
+          </TouchableOpacity>
+        )}
 
         {/* Tasks Section */}
         <View style={styles.section}>
@@ -414,6 +442,18 @@ export default function HomeScreen({ theme }) {
         habitId={statsHabitId}
         theme={theme}
       />
+
+      <OverdueTriageSheet
+        visible={triageVisible}
+        onClose={() => setTriageVisible(false)}
+        overdueTasks={overdueTasks}
+        todayStr={todayActualStr}
+        onMoveToDate={moveTaskToDate}
+        onDropTask={deleteTask}
+        onMoveAllToToday={() => moveAllOverdueToToday(todayActualStr)}
+        onDropAll={() => dropOverdueTasks(todayActualStr)}
+        theme={theme}
+      />
     </View>
   );
 }
@@ -473,7 +513,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 15,
     lineHeight: 21,
-    fontWeight: '600',
+    fontWeight: '700',
     letterSpacing: -0.3,
     fontVariant: ['tabular-nums'],
   },

@@ -154,6 +154,13 @@ export default function AddHabitModal({ visible, onClose, theme, habitId }) {
           multiline
         />
 
+        <IconSelector
+          selectedIcon={icon}
+          onSelectIcon={setIcon}
+          theme={theme}
+          isBreak={goalType === 'Break habit'}
+        />
+
         {goalType === 'Break habit' && (
           <Body style={{ color: theme.textSecondary, marginTop: 8 }}>
             Break habits track days you avoid them.
@@ -306,8 +313,8 @@ const styles = StyleSheet.create({
   footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: 16,
+    gap: 12,
     marginTop: 20,
-    marginBottom: 40
+    marginBottom: 4,
   }
 });

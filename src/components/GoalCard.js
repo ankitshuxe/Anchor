@@ -103,13 +103,13 @@ function GoalCard({
             checked={!!goal.completed}
             onPress={() => onToggleComplete(goal.id)}
             size={22}
-            borderRadius={7}
-            borderColor={goal.completed ? theme.success : theme.border}
-            backgroundColor={goal.completed ? theme.success : 'transparent'}
+            borderRadius={11}
+            borderColor={goal.completed ? theme.primary : theme.border}
+            backgroundColor={goal.completed ? theme.primary : 'transparent'}
             style={{ marginTop: 1 }}
             accessibilityLabel={`Toggle goal ${goal.title}`}
           >
-            {goal.completed && <Check size={12} color="#FFFFFF" weight="bold" />}
+            {goal.completed && <Check size={12} color={theme.primaryText} weight="bold" />}
           </AnimatedCheckbox>
 
           <View style={styles.titleTextWrap}>

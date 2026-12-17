@@ -2,13 +2,13 @@ import React, { useMemo } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { subDays, format } from 'date-fns';
-import { ShareNetwork } from 'phosphor-react-native';
+import { ShareNetwork, CaretRight } from 'phosphor-react-native';
 import { useAnchorStore } from '../store/useAnchorStore';
 import TodayHeaderCard from '../components/TodayHeaderCard';
 import HabitDetailModal from '../components/HabitDetailModal';
 import { Heading, Title, Body, Caption, FadeSlideIn, PressableScale } from '../design-system';
 
-export default function StatsScreen({ theme, onOpenShare }) {
+export default function StatsScreen({ theme, onOpenShare, onOpenReview }) {
   const [selectedDetailHabitId, setSelectedDetailHabitId] = React.useState(null);
   const insets = useSafeAreaInsets();
   const habits = useAnchorStore((state) => state.habits);
@@ -80,6 +80,31 @@ export default function StatsScreen({ theme, onOpenShare }) {
             </View>
             <View style={[styles.shareIconWrap, { backgroundColor: theme.primary }]}>
               <ShareNetwork size={17} color={theme.primaryText} weight="bold" />
+            </View>
+          </PressableScale>
+        )}
+
+        {onOpenReview && (
+          <PressableScale
+            onPress={onOpenReview}
+            scaleTo={0.97}
+            style={[
+              styles.shareBanner,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Open daily and weekly review"
+          >
+            <View style={{ flex: 1 }}>
+              <Title color={theme.text} style={{ fontSize: 15 }}>
+                Daily & Weekly Review
+              </Title>
+              <Body color={theme.textSecondary} style={{ fontSize: 12 }}>
+                Check your rhythm & save a quick reflection
+              </Body>
+            </View>
+            <View style={[styles.shareIconWrap, { backgroundColor: theme.surfaceMuted }]}>
+              <CaretRight size={17} color={theme.text} weight="bold" />
             </View>
           </PressableScale>
         )}

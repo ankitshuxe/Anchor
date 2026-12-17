@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { format } from 'date-fns';
+import { sortTasks } from '../lib/taskSort';
 import { MagnifyingGlass, Plus, X } from 'phosphor-react-native';
 import { useAnchorStore } from '../store/useAnchorStore';
 import TodayHeaderCard from '../components/TodayHeaderCard';
@@ -31,13 +32,14 @@ export default function TasksScreen({ theme }) {
 
   const filteredTasks = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return tasks.filter((t) => {
+    const list = tasks.filter((t) => {
       if (q && !t.title.toLowerCase().includes(q)) return false;
       if (filter === 'today') return t.date === todayStr;
       if (filter === 'upcoming') return !t.completed && t.date > todayStr;
       if (filter === 'done') return !!t.completed;
       return true;
     });
+    return sortTasks(list);
   }, [tasks, filter, query, todayStr]);
 
   const completedInView = filteredTasks.filter((t) => t.completed).length;

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, Text } from 'react-native';
-import { Check, Clock } from 'phosphor-react-native';
+import { Check, Clock, Repeat } from 'phosphor-react-native';
 import { Title, Caption, AnimatedCheckbox, PressableScale, triggerHaptic } from '../design-system';
 
 const formatTimeLabel = (timeStr) => {
@@ -41,13 +41,13 @@ function TaskCard({ task, goalTitle, theme, onToggle, onPressBody, onLongPress }
         checked={isCompleted}
         onPress={() => onToggle(task.id)}
         size={22}
-        borderRadius={7}
+        borderRadius={11}
         borderColor={isCompleted ? theme.primary : theme.border}
         backgroundColor={isCompleted ? theme.primary : 'transparent'}
         style={styles.checkboxAlign}
         accessibilityLabel={`Toggle task ${task.title}`}
       >
-        {isCompleted && <Check size={12} color="#FFFFFF" weight="bold" />}
+        {isCompleted && <Check size={12} color={theme.primaryText} weight="bold" />}
       </AnimatedCheckbox>
 
       <PressableScale
@@ -90,15 +90,20 @@ function TaskCard({ task, goalTitle, theme, onToggle, onPressBody, onLongPress }
             </View>
           ) : null}
 
-          {task.duration ? (
+          {task.repeat ? (
             <View
               style={[
                 styles.timePill,
                 { backgroundColor: theme.surfaceMuted },
               ]}
             >
+              <Repeat size={11} color={theme.textSecondary} weight="regular" />
               <Caption color={theme.textSecondary} style={styles.timeText}>
-                {task.duration} min
+                {task.repeat === 'daily'
+                  ? 'Daily'
+                  : task.repeat === 'weekdays'
+                  ? 'Weekdays'
+                  : 'Weekly'}
               </Caption>
             </View>
           ) : null}

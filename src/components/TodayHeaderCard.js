@@ -28,7 +28,7 @@ export default function TodayHeaderCard({
       style={styles.headerRow}
     >
       <View style={styles.left}>
-        <LargeTitle color={theme.text}>
+        <LargeTitle color={theme.text} style={styles.title}>
           {typeof title === 'string' && title.startsWith('/') ? (
             <>
               <Text style={{ color: theme.primary }}>/</Text>
@@ -120,6 +120,11 @@ const styles = StyleSheet.create({
   left: {
     flex: 1,
     paddingRight: 16,
+  },
+  title: {
+    fontSize: 30,
+    lineHeight: 38,
+    letterSpacing: -0.6,
   },
   subtitle: {
     marginTop: 4,

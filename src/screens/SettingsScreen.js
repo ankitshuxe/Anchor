@@ -1,12 +1,13 @@
 import React from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Share, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CaretRight } from 'phosphor-react-native';
 import { useAnchorStore } from '../store/useAnchorStore';
 import TodayHeaderCard from '../components/TodayHeaderCard';
 import { SegmentedControl, Title, Body, Caption } from '../design-system';
 import { supabase } from '../lib/supabase';
 
-export default function SettingsScreen({ theme }) {
+export default function SettingsScreen({ theme, onOpenReminders }) {
   const insets = useSafeAreaInsets();
   const clearAllData = useAnchorStore((state) => state.clearAllData);
   const deleteUserAccount = useAnchorStore((state) => state.deleteUserAccount);
@@ -159,6 +160,32 @@ export default function SettingsScreen({ theme }) {
             style={{ marginBottom: 0 }}
           />
         </View>
+
+        {/* Reminders & Schedule Card */}
+        {onOpenReminders && (
+          <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <Caption color={theme.textSecondary} style={styles.sectionLabel}>
+              NOTIFICATIONS
+            </Caption>
+            <TouchableOpacity
+              style={[styles.row, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6 }]}
+              onPress={onOpenReminders}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Reminders & Schedule"
+            >
+              <View style={styles.textWrap}>
+                <Title color={theme.text} style={{ marginBottom: 2 }}>
+                  Reminders & Schedule
+                </Title>
+                <Body color={theme.textSecondary}>
+                  Morning plan, evening check-in & habit nudges
+                </Body>
+              </View>
+              <CaretRight size={16} color={theme.textSecondary} weight="bold" />
+            </TouchableOpacity>
+          </View>
+        )}
 
         {/* Data & Account Card */}
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>

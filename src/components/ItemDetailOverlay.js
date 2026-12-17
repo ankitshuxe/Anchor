@@ -1,12 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import {
   View,
-  Modal,
   TouchableOpacity,
-  TouchableWithoutFeedback,
   StyleSheet,
   ScrollView,
-  Animated,
 } from 'react-native';
 import { format } from 'date-fns';
 import {
@@ -16,19 +13,19 @@ import {
   Repeat,
   PencilSimple,
   Trash,
-  X,
   Plus,
   ChartBar,
+  ArrowCounterClockwise,
 } from 'phosphor-react-native';
 import {
+  BottomSheet,
   Title,
   Body,
   Caption,
   Button,
   AnimatedCheckbox,
-  PressableScale,
-  USE_NATIVE_DRIVER,
 } from '../design-system';
+import { useAnchorStore } from '../store/useAnchorStore';
 
 export default function ItemDetailOverlay({
   visible,
@@ -46,48 +43,11 @@ export default function ItemDetailOverlay({
   onViewHabitStats,
   theme,
 }) {
-  const cardSlide = useRef(new Animated.Value(28)).current;
-  const cardOpacity = useRef(new Animated.Value(0)).current;
-  const barSlide = useRef(new Animated.Value(24)).current;
-  const barOpacity = useRef(new Animated.Value(0)).current;
+  const showPopup = useAnchorStore((state) => state.showPopup);
 
-  useEffect(() => {
-    if (visible && item) {
-      cardSlide.setValue(28);
-      cardOpacity.setValue(0);
-      barSlide.setValue(24);
-      barOpacity.setValue(0);
-
-      Animated.parallel([
-        Animated.spring(cardSlide, {
-          toValue: 0,
-          speed: 24,
-          bounciness: 6,
-          useNativeDriver: USE_NATIVE_DRIVER,
-        }),
-        Animated.timing(cardOpacity, {
-          toValue: 1,
-          duration: 180,
-          useNativeDriver: USE_NATIVE_DRIVER,
-        }),
-        Animated.spring(barSlide, {
-          toValue: 0,
-          speed: 22,
-          bounciness: 6,
-          delay: 45,
-          useNativeDriver: USE_NATIVE_DRIVER,
-        }),
-        Animated.timing(barOpacity, {
-          toValue: 1,
-          duration: 200,
-          delay: 45,
-          useNativeDriver: USE_NATIVE_DRIVER,
-        }),
-      ]).start();
-    }
-  }, [visible, item?.id]);
-
-  if (!visible || !item) return null;
+  if (!item) {
+    return <BottomSheet visible={false} onClose={onClose} theme={theme} />;
+  }
 
   const titleText = type === 'habit' ? item.name : item.title;
   const descText =
@@ -112,236 +72,201 @@ export default function ItemDetailOverlay({
   const BadgeIcon = type === 'goal' ? Target : type === 'habit' ? Repeat : Tray;
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.backdrop}>
-          <TouchableWithoutFeedback>
-            <View style={styles.sheetContainer}>
-              {/* Main Detail Card */}
-              <Animated.View
-                style={[
-                  styles.detailCard,
-                  {
-                    backgroundColor: theme.surface,
-                    borderColor: theme.border,
-                    opacity: cardOpacity,
-                    transform: [{ translateY: cardSlide }],
-                  },
-                ]}
+    <BottomSheet visible={visible && !!item} onClose={onClose} theme={theme}>
+      <View style={styles.sheetContent}>
+        <View style={styles.headerRow}>
+          <AnimatedCheckbox
+            checked={!!isCompleted}
+            onPress={onToggleDone}
+            borderColor={isCompleted ? theme.primary : theme.border}
+            backgroundColor={isCompleted ? theme.primary : 'transparent'}
+            size={22}
+            borderRadius={11}
+            accessibilityLabel={`Toggle ${titleText}`}
+          >
+            {isCompleted && <Check size={13} color={theme.primaryText} weight="bold" />}
+          </AnimatedCheckbox>
+
+          <Title
+            color={theme.text}
+            style={[
+              styles.title,
+              isCompleted && { textDecorationLine: 'line-through', opacity: 0.5 },
+            ]}
+          >
+            {titleText}
+          </Title>
+        </View>
+
+        <Body color={theme.textSecondary} style={styles.description}>
+          {descText}
+        </Body>
+
+        {type === 'goal' && item.milestones && item.milestones.length > 0 && (
+          <ScrollView style={styles.milestoneList} nestedScrollEnabled>
+            {item.milestones.map((ms) => (
+              <TouchableOpacity
+                key={ms.id}
+                style={[styles.milestoneRow, { borderColor: theme.border }]}
+                onPress={() => onToggleMilestone && onToggleMilestone(item.id, ms.id)}
+                activeOpacity={0.7}
               >
-                <View style={styles.headerRow}>
-                  <AnimatedCheckbox
-                    checked={!!isCompleted}
-                    onPress={onToggleDone}
-                    borderColor={isCompleted ? theme.primary : theme.border}
-                    backgroundColor={isCompleted ? theme.primary : 'transparent'}
-                    size={22}
-                    borderRadius={11}
-                    accessibilityLabel={`Toggle ${titleText}`}
-                  >
-                    {isCompleted && <Check size={13} color="#FFFFFF" weight="bold" />}
-                  </AnimatedCheckbox>
-
-                  <Title
-                    color={theme.text}
-                    style={[
-                      styles.title,
-                      isCompleted && { textDecorationLine: 'line-through', opacity: 0.5 },
-                    ]}
-                  >
-                    {titleText}
-                  </Title>
-
-                  <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
-                    <X size={18} color={theme.textSecondary} />
-                  </TouchableOpacity>
-                </View>
-
-                <Body color={theme.textSecondary} style={styles.description}>
-                  {descText}
-                </Body>
-
-                {/* Goal Milestones inside Detail Card */}
-                {type === 'goal' && item.milestones && item.milestones.length > 0 && (
-                  <ScrollView style={styles.milestoneList} nestedScrollEnabled>
-                    {item.milestones.map((ms) => (
-                      <TouchableOpacity
-                        key={ms.id}
-                        style={[styles.milestoneRow, { borderColor: theme.border }]}
-                        onPress={() => onToggleMilestone && onToggleMilestone(item.id, ms.id)}
-                        activeOpacity={0.7}
-                      >
-                        <View
-                          style={[
-                            styles.msCheckbox,
-                            {
-                              borderColor: ms.completed ? theme.primary : theme.textSecondary,
-                              backgroundColor: ms.completed ? theme.primary : 'transparent',
-                            },
-                          ]}
-                        >
-                          {ms.completed && <Check size={10} color="#FFFFFF" weight="bold" />}
-                        </View>
-                        <Body
-                          color={theme.text}
-                          style={[
-                            styles.msText,
-                            ms.completed && { textDecorationLine: 'line-through', opacity: 0.5 },
-                          ]}
-                        >
-                          {ms.title}
-                        </Body>
-                      </TouchableOpacity>
-                    ))}
-                  </ScrollView>
-                )}
-
-                <View style={styles.footerMeta}>
-                  <Caption color={theme.textSecondary} style={styles.createdText}>
-                    {createdLabel}
-                  </Caption>
-
-                  <View style={[styles.badgePill, { backgroundColor: theme.surfaceMuted }]}>
-                    <BadgeIcon size={13} color={theme.primary} weight="duotone" />
-                    <Caption color={theme.primary} style={styles.badgeText}>
-                      {linkedGoal ? linkedGoal.title : badgeLabel || 'Inbox'}
-                    </Caption>
-                  </View>
-                </View>
-              </Animated.View>
-
-              {/* Two-part Floating Action Bar (matching reference) */}
-              <Animated.View
-                style={[
-                  styles.actionBarRow,
-                  {
-                    opacity: barOpacity,
-                    transform: [{ translateY: barSlide }],
-                  },
-                ]}
-              >
-                <Button
-                  title={isCompleted ? 'Undo' : 'Done'}
-                  onPress={() => {
-                    onToggleDone();
-                    onClose();
-                  }}
-                  variant={isCompleted ? 'elevated' : 'primary'}
-                  pill
-                  size="md"
-                  theme={theme}
-                  icon={
-                    <View
-                      style={[
-                        styles.doneCheckBox,
-                        {
-                          backgroundColor: isCompleted ? theme.primary : '#FFFFFF',
-                        },
-                      ]}
-                    >
-                      <Check
-                        size={12}
-                        color={isCompleted ? '#FFFFFF' : theme.primary}
-                        weight="bold"
-                      />
-                    </View>
-                  }
-                  style={{ flex: 1 }}
-                />
-
                 <View
                   style={[
-                    styles.quickActionsPill,
+                    styles.msCheckbox,
                     {
-                      backgroundColor: theme.surface,
-                      borderColor: theme.border,
+                      borderColor: ms.completed ? theme.primary : theme.textSecondary,
+                      backgroundColor: ms.completed ? theme.primary : 'transparent',
                     },
                   ]}
                 >
-                  {type === 'goal' && onAddGoalTask && (
-                    <TouchableOpacity
-                      onPress={() => {
-                        onClose();
-                        onAddGoalTask(item.id);
-                      }}
-                      style={styles.quickActionBtn}
-                      activeOpacity={0.7}
-                      accessibilityLabel="Add task for goal"
-                    >
-                      <Plus size={18} color={theme.primary} weight="bold" />
-                    </TouchableOpacity>
-                  )}
-
-                  {type === 'habit' && onViewHabitStats && (
-                    <TouchableOpacity
-                      onPress={() => {
-                        onClose();
-                        onViewHabitStats(item.id);
-                      }}
-                      style={styles.quickActionBtn}
-                      activeOpacity={0.7}
-                      accessibilityLabel="View habit stats"
-                    >
-                      <ChartBar size={18} color={theme.primary} weight="regular" />
-                    </TouchableOpacity>
-                  )}
-
-                  <TouchableOpacity
-                    onPress={() => {
-                      onClose();
-                      onEdit();
-                    }}
-                    style={styles.quickActionBtn}
-                    activeOpacity={0.7}
-                    accessibilityLabel="Edit"
-                  >
-                    <PencilSimple size={18} color={theme.textSecondary} weight="regular" />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={() => {
-                      onClose();
-                      onDelete();
-                    }}
-                    style={styles.quickActionBtn}
-                    activeOpacity={0.7}
-                    accessibilityLabel="Delete"
-                  >
-                    <Trash size={18} color={theme.danger} weight="regular" />
-                  </TouchableOpacity>
+                  {ms.completed && <Check size={10} color={theme.primaryText} weight="bold" />}
                 </View>
-              </Animated.View>
-            </View>
-          </TouchableWithoutFeedback>
+                <Body
+                  color={theme.text}
+                  style={[
+                    styles.msText,
+                    ms.completed && { textDecorationLine: 'line-through', opacity: 0.5 },
+                  ]}
+                >
+                  {ms.title}
+                </Body>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
+
+        <View style={styles.footerMeta}>
+          <Caption color={theme.textSecondary} style={styles.createdText}>
+            {createdLabel}
+          </Caption>
+
+          <View style={[styles.badgePill, { backgroundColor: theme.surface }]}>
+            <BadgeIcon size={13} color={theme.primary} weight="regular" />
+            <Caption color={theme.primary} style={styles.badgeText}>
+              {linkedGoal ? linkedGoal.title : badgeLabel || 'Inbox'}
+            </Caption>
+          </View>
         </View>
-      </TouchableWithoutFeedback>
-    </Modal>
+
+        <View style={[styles.divider, { backgroundColor: theme.border }]} />
+
+        <View style={styles.actionBarRow}>
+          <Button
+            title={isCompleted ? 'Undo' : 'Mark as Done'}
+            onPress={() => {
+              onToggleDone();
+              onClose();
+            }}
+            variant={isCompleted ? 'surface' : 'primary'}
+            pill
+            size="md"
+            theme={theme}
+            icon={
+              isCompleted ? (
+                <ArrowCounterClockwise size={16} color={theme.text} weight="bold" />
+              ) : (
+                <View
+                  style={[
+                    styles.openRing,
+                    { borderColor: theme.primaryText },
+                  ]}
+                />
+              )
+            }
+            style={{ flex: 1 }}
+          />
+
+          <View style={styles.quickActionsRow}>
+            {type === 'goal' && onAddGoalTask && (
+              <TouchableOpacity
+                onPress={() => {
+                  onClose();
+                  onAddGoalTask(item.id);
+                }}
+                style={[
+                  styles.circleActionBtn,
+                  { backgroundColor: theme.surfaceMuted },
+                ]}
+                activeOpacity={0.7}
+                accessibilityLabel="Add task for goal"
+              >
+                <Plus size={18} color={theme.primary} weight="bold" />
+              </TouchableOpacity>
+            )}
+
+            {type === 'habit' && onViewHabitStats && (
+              <TouchableOpacity
+                onPress={() => {
+                  onClose();
+                  onViewHabitStats(item.id);
+                }}
+                style={[
+                  styles.circleActionBtn,
+                  { backgroundColor: theme.surfaceMuted },
+                ]}
+                activeOpacity={0.7}
+                accessibilityLabel="View habit stats"
+              >
+                <ChartBar size={18} color={theme.primary} weight="regular" />
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity
+              onPress={() => {
+                onClose();
+                onEdit();
+              }}
+              style={[
+                styles.circleActionBtn,
+                { backgroundColor: theme.surfaceMuted },
+              ]}
+              activeOpacity={0.7}
+              accessibilityLabel="Edit"
+            >
+              <PencilSimple size={18} color={theme.text} weight="regular" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => {
+                const label = type === 'goal' ? 'Goal' : type === 'habit' ? 'Habit' : 'Task';
+                const deleteHandler = onDelete;
+                onClose();
+                setTimeout(() => {
+                  showPopup(
+                    `Delete ${label}?`,
+                    `Are you sure you want to delete "${titleText}"? This action cannot be undone.`,
+                    [
+                      { text: 'Cancel', style: 'cancel' },
+                      {
+                        text: 'Delete',
+                        style: 'destructive',
+                        onPress: () => deleteHandler && deleteHandler(),
+                      },
+                    ]
+                  );
+                }, 180);
+              }}
+              style={[
+                styles.circleActionBtn,
+                { backgroundColor: theme.surfaceMuted },
+              ]}
+              activeOpacity={0.7}
+              accessibilityLabel="Delete"
+            >
+              <Trash size={18} color={theme.danger} weight="regular" />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.35)',
-    justifyContent: 'flex-end',
-    paddingHorizontal: 16,
-    paddingBottom: 34,
-  },
-  sheetContainer: {
-    width: '100%',
-    maxWidth: 460,
-    alignSelf: 'center',
-  },
-  detailCard: {
-    borderRadius: 24,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 20,
-    marginBottom: 12,
+  sheetContent: {
+    paddingTop: 4,
+    paddingBottom: 8,
   },
   headerRow: {
     flexDirection: 'row',
@@ -349,22 +274,11 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     gap: 10,
   },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 4,
-    borderWidth: 1.8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   title: {
     flex: 1,
     fontSize: 18,
     lineHeight: 24,
     fontWeight: '700',
-  },
-  closeBtn: {
-    padding: 4,
   },
   description: {
     fontSize: 14,
@@ -417,42 +331,31 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    marginVertical: 16,
+  },
   actionBarRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
-  doneBtn: {
+  openRing: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 1.8,
+  },
+  quickActionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 13,
-    borderRadius: 14,
     gap: 8,
   },
-  doneCheckBox: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+  circleActionBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  doneText: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  quickActionsPill: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    paddingVertical: 9,
-    paddingHorizontal: 10,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  quickActionBtn: {
-    padding: 6,
-    borderRadius: 8,
   },
 });

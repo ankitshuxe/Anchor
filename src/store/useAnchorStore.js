@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { format } from 'date-fns';
+import { format, addDays, parseISO } from 'date-fns';
 import { NativeModules, Platform } from 'react-native';
 import { supabase } from '../lib/supabase';
 import Notifications from '../lib/notifications';
@@ -15,7 +15,7 @@ if (Platform.OS !== 'web') {
   }
 }
 
-const scheduleHabitNotifications = async (habits) => {
+const scheduleHabitNotifications = async (habits, reminderSettings) => {
   if (!Notifications) return;
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
@@ -35,9 +35,53 @@ const scheduleHabitNotifications = async (habits) => {
         });
       }
     }
+
+    if (reminderSettings?.morningEnabled && reminderSettings?.morningTime) {
+      const m = new Date(reminderSettings.morningTime);
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: 'Plan your day',
+          body: 'Review today’s tasks and habits in Anchor.',
+        },
+        trigger: {
+          type: 'daily',
+          hour: m.getHours(),
+          minute: m.getMinutes(),
+        },
+      });
+    }
+
+    if (reminderSettings?.eveningEnabled && reminderSettings?.eveningTime) {
+      const e = new Date(reminderSettings.eveningTime);
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: 'Evening check-in',
+          body: 'Log your remaining habits and wrap up your day.',
+        },
+        trigger: {
+          type: 'daily',
+          hour: e.getHours(),
+          minute: e.getMinutes(),
+        },
+      });
+    }
   } catch (error) {
     console.log('Failed to schedule notifications', error);
   }
+};
+
+const getNextRepeatDate = (dateStr, repeat) => {
+  const base = dateStr ? parseISO(dateStr) : new Date();
+  if (repeat === 'daily') return format(addDays(base, 1), 'yyyy-MM-dd');
+  if (repeat === 'weekly') return format(addDays(base, 7), 'yyyy-MM-dd');
+  if (repeat === 'weekdays') {
+    let next = addDays(base, 1);
+    while (next.getDay() === 0 || next.getDay() === 6) {
+      next = addDays(next, 1);
+    }
+    return format(next, 'yyyy-MM-dd');
+  }
+  return null;
 };
 
 let syncTimeout = null;
@@ -210,6 +254,13 @@ export const useAnchorStore = create(
       tasks: initialTasks,
       goals: initialGoals,
       themePreference: 'system',
+      reviews: {},
+      reminderSettings: {
+        morningEnabled: false,
+        morningTime: new Date(new Date().setHours(8, 30, 0, 0)).toISOString(),
+        eveningEnabled: false,
+        eveningTime: new Date(new Date().setHours(20, 30, 0, 0)).toISOString(),
+      },
       isLoggedIn: true,
       hasSeenOnboarding: false,
       popup: { visible: false, title: '', message: '', actions: [] },
@@ -240,10 +291,11 @@ export const useAnchorStore = create(
           notes: task.notes?.trim() || '',
           date: task.date || format(new Date(), 'yyyy-MM-dd'),
           time: task.time || null,
-          duration: task.duration || null,
+          repeat: task.repeat || null,
           importance: task.importance || null,
           goalId: task.goalId || null,
           completed: false,
+          spawnedNext: false,
           createdAt: new Date().toISOString(),
         };
         set((state) => ({ tasks: [...state.tasks, newTask] }));
@@ -256,9 +308,65 @@ export const useAnchorStore = create(
       },
 
       toggleTask: (id) => {
+        set((state) => {
+          const target = state.tasks.find((t) => t.id === id);
+          if (!target) return state;
+
+          const nextCompleted = !target.completed;
+          let spawnedTask = null;
+
+          if (nextCompleted && target.repeat && !target.spawnedNext) {
+            const nextDate = getNextRepeatDate(target.date, target.repeat);
+            if (nextDate) {
+              spawnedTask = {
+                ...target,
+                id: `task-${Date.now()}-next`,
+                date: nextDate,
+                completed: false,
+                spawnedNext: false,
+                createdAt: new Date().toISOString(),
+              };
+            }
+          }
+
+          const updated = state.tasks.map((t) =>
+            t.id === id
+              ? {
+                  ...t,
+                  completed: nextCompleted,
+                  spawnedNext: spawnedTask ? true : t.spawnedNext,
+                }
+              : t
+          );
+
+          return {
+            tasks: spawnedTask ? [...updated, spawnedTask] : updated,
+          };
+        });
+      },
+
+      moveTaskToDate: (id, targetDate) => {
         set((state) => ({
           tasks: state.tasks.map((t) =>
-            t.id === id ? { ...t, completed: !t.completed } : t
+            t.id === id ? { ...t, date: targetDate } : t
+          ),
+        }));
+      },
+
+      moveAllOverdueToToday: (todayStr) => {
+        set((state) => ({
+          tasks: state.tasks.map((t) =>
+            !t.completed && t.date && t.date < todayStr
+              ? { ...t, date: todayStr }
+              : t
+          ),
+        }));
+      },
+
+      dropOverdueTasks: (todayStr) => {
+        set((state) => ({
+          tasks: state.tasks.filter(
+            (t) => !(!t.completed && t.date && t.date < todayStr)
           ),
         }));
       },
@@ -352,6 +460,23 @@ export const useAnchorStore = create(
         }
       },
       setLoggedIn: (status) => set({ isLoggedIn: status }),
+      saveReview: (key, entry) =>
+        set((state) => ({
+          reviews: {
+            ...state.reviews,
+            [key]: {
+              ...entry,
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        })),
+
+      updateReminderSettings: (patch) => {
+        const next = { ...get().reminderSettings, ...patch };
+        set({ reminderSettings: next });
+        scheduleHabitNotifications(get().habits, next);
+      },
+
       setThemePreference: (pref) => set({ themePreference: pref }),
 
       setUserName: (name) => {
@@ -613,6 +738,8 @@ export const useAnchorStore = create(
         tasks: state.tasks,
         goals: state.goals,
         themePreference: state.themePreference,
+        reviews: state.reviews,
+        reminderSettings: state.reminderSettings,
         userName: state.userName,
         isLoggedIn: state.isLoggedIn,
         hasSeenOnboarding: state.hasSeenOnboarding,

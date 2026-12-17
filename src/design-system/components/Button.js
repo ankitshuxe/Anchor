@@ -43,7 +43,7 @@ export default function Button({
   onPress,
   variant = 'primary',
   size = 'md',
-  pill = false,
+  pill = true,
   fullWidth = false,
   loading = false,
   icon,

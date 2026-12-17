@@ -130,21 +130,21 @@ const styles = StyleSheet.create({
   navGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   tabBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    height: 42,
-    borderRadius: 21,
+    height: 48,
+    borderRadius: 24,
   },
   tabBtnActive: {
     paddingHorizontal: 14,
     gap: 6,
   },
   tabBtnInactive: {
-    width: 42,
+    width: 48,
     paddingHorizontal: 0,
   },
   activeLabel: {
@@ -155,9 +155,9 @@ const styles = StyleSheet.create({
     letterSpacing: -0.1,
   },
   addBtn: {
-    width: 64,
-    height: 42,
-    borderRadius: 21,
+    width: 58,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },

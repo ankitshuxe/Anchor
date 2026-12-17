@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Check, Flame } from 'phosphor-react-native';
+import { Check, Flame, Repeat } from 'phosphor-react-native';
 import { Title, Caption, AnimatedCheckbox, PressableScale, triggerHaptic } from '../design-system';
+import { IconMap } from './IconMap';
 
 function HabitCard({
   habit,
@@ -15,6 +16,7 @@ function HabitCard({
   const isCompleted = current > 0;
   const streak = habit.currentStreak || 0;
   const isBreak = habit.goalType === 'break';
+  const HabitIcon = (habit.icon && IconMap[habit.icon]) || Repeat;
 
   return (
     <View
@@ -30,25 +32,13 @@ function HabitCard({
         checked={isCompleted}
         onPress={() => onToggle(habit.id)}
         size={22}
-        borderRadius={7}
-        borderColor={
-          isCompleted
-            ? isBreak
-              ? theme.success
-              : theme.primary
-            : theme.border
-        }
-        backgroundColor={
-          isCompleted
-            ? isBreak
-              ? theme.success
-              : theme.primary
-            : 'transparent'
-        }
+        borderRadius={11}
+        borderColor={isCompleted ? theme.primary : theme.border}
+        backgroundColor={isCompleted ? theme.primary : 'transparent'}
         style={styles.checkboxAlign}
         accessibilityLabel={`Toggle habit ${habit.name}`}
       >
-        {isCompleted && <Check size={12} color="#FFFFFF" weight="bold" />}
+        {isCompleted && <Check size={12} color={theme.primaryText} weight="bold" />}
       </AnimatedCheckbox>
 
       <PressableScale
@@ -60,6 +50,22 @@ function HabitCard({
         }}
         onLongPress={() => onLongPress && onLongPress(habit.id)}
       >
+        <View
+          style={[
+            styles.iconBadge,
+            {
+              backgroundColor: isBreak ? theme.dangerSoft : theme.surfaceMuted,
+              opacity: isCompleted ? 0.45 : 1,
+            },
+          ]}
+        >
+          <HabitIcon
+            size={15}
+            color={isBreak ? theme.danger : theme.primary}
+            weight="regular"
+          />
+        </View>
+
         <Title
           style={[
             styles.name,
@@ -85,7 +91,7 @@ function HabitCard({
             <Flame
               size={12}
               color={streak > 0 ? theme.warning : theme.textSecondary}
-              weight={streak > 0 ? 'duotone' : 'regular'}
+              weight={streak > 0 ? 'fill' : 'regular'}
             />
             <Caption
               color={streak > 0 ? theme.text : theme.textSecondary}
@@ -105,16 +111,23 @@ export default React.memo(HabitCard);
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     marginBottom: 8,
-    gap: 13,
+    gap: 12,
   },
   checkboxAlign: {
-    marginTop: 1,
+    marginTop: 0,
+  },
+  iconBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   content: {
     flex: 1,

@@ -17,7 +17,7 @@ export default function SplashScreen({ theme, isReady = false, onFinish }) {
   const slashOpacity = useRef(new Animated.Value(0)).current;
   const slashScale = useRef(new Animated.Value(0.88)).current;
   // Start `/` visually centered, then glide left as "anchor" reveals
-  const rowTranslateX = useRef(new Animated.Value(56)).current;
+  const rowTranslateX = useRef(new Animated.Value(42)).current;
   const wordOpacity = useRef(new Animated.Value(0)).current;
   const wordTranslateX = useRef(new Animated.Value(-10)).current;
   const footerOpacity = useRef(new Animated.Value(0)).current;
@@ -107,9 +107,8 @@ export default function SplashScreen({ theme, isReady = false, onFinish }) {
 
   return (
     <Animated.View
-      pointerEvents="auto"
       style={[
-        styles.overlay,
+        styles.container,
         {
           backgroundColor: theme.background,
           opacity: containerOpacity,
@@ -129,7 +128,7 @@ export default function SplashScreen({ theme, isReady = false, onFinish }) {
               transform: [{ scale: slashScale }],
             }}
           >
-            <Heading color={theme.accent || theme.primary} style={styles.title}>
+            <Heading color={theme.primary} style={styles.title}>
               /
             </Heading>
           </Animated.View>
@@ -165,10 +164,8 @@ export default function SplashScreen({ theme, isReady = false, onFinish }) {
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 999,
-    elevation: 999,
+  container: {
+    flex: 1,
     justifyContent: 'space-between',
     alignItems: 'center',
   },
@@ -182,9 +179,9 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
   },
   title: {
-    fontSize: 40,
-    lineHeight: 46,
-    letterSpacing: -0.8,
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.6,
   },
   footer: {
     alignItems: 'center',

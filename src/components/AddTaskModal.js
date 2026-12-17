@@ -24,7 +24,7 @@ export default function AddTaskModal({ visible, onClose, theme, taskId, defaultD
   const [hasTime, setHasTime] = useState(false);
   const [timeDate, setTimeDate] = useState(new Date());
   const [showTimePicker, setShowTimePicker] = useState(false);
-  const [duration, setDuration] = useState(null);
+  const [repeat, setRepeat] = useState(null);
   const [importance, setImportance] = useState(null);
   const [goalId, setGoalId] = useState(null);
 
@@ -41,7 +41,7 @@ export default function AddTaskModal({ visible, onClose, theme, taskId, defaultD
         setTitle(existing.title);
         setNotes(existing.notes || '');
         setDate(existing.date || todayStr);
-        setDuration(existing.duration || null);
+        setRepeat(existing.repeat || null);
         setImportance(existing.importance || null);
         setGoalId(existing.goalId || null);
         if (existing.time) {
@@ -63,7 +63,7 @@ export default function AddTaskModal({ visible, onClose, theme, taskId, defaultD
     const defaultTime = new Date();
     defaultTime.setHours(9, 0, 0, 0);
     setTimeDate(defaultTime);
-    setDuration(null);
+    setRepeat(null);
     setImportance(null);
     setGoalId(defaultGoalId || null);
     setShowTimePicker(false);
@@ -77,7 +77,7 @@ export default function AddTaskModal({ visible, onClose, theme, taskId, defaultD
       notes: notes.trim(),
       date,
       time: formattedTime,
-      duration,
+      repeat,
       importance,
       goalId,
     };
@@ -308,15 +308,20 @@ export default function AddTaskModal({ visible, onClose, theme, taskId, defaultD
         )}
 
         <Caption color={theme.textSecondary} style={styles.label}>
-          ESTIMATED DURATION (OPTIONAL)
+          REPEAT (OPTIONAL)
         </Caption>
         <View style={styles.chipRow}>
-          {[15, 30, 45, 60, 90].map((mins) => {
-            const isSelected = duration === mins;
+          {[
+            { key: null, label: 'Never' },
+            { key: 'daily', label: 'Daily' },
+            { key: 'weekdays', label: 'Weekdays' },
+            { key: 'weekly', label: 'Weekly' },
+          ].map((opt) => {
+            const isSelected = repeat === opt.key;
             return (
               <TouchableOpacity
-                key={mins}
-                onPress={() => setDuration(isSelected ? null : mins)}
+                key={opt.label}
+                onPress={() => setRepeat(opt.key)}
                 style={[
                   styles.chip,
                   {
@@ -325,8 +330,11 @@ export default function AddTaskModal({ visible, onClose, theme, taskId, defaultD
                 ]}
                 activeOpacity={0.75}
               >
-                <Caption color={isSelected ? theme.primaryText : theme.textSecondary} style={styles.chipText}>
-                  {mins}m
+                <Caption
+                  color={isSelected ? theme.primaryText : theme.textSecondary}
+                  style={styles.chipText}
+                >
+                  {opt.label}
                 </Caption>
               </TouchableOpacity>
             );

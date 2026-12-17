@@ -3,14 +3,17 @@ import { StatusBar } from 'expo-status-bar';
 import { useColorScheme, View, DeviceEventEmitter, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { format } from 'date-fns';
-import { CheckCircle, Repeat, Target } from 'phosphor-react-native';
+import { CheckCircle, Repeat, Target, CaretRight } from 'phosphor-react-native';
 import {
   getTheme,
   ScreenTransition,
   BottomSheet,
   PopupSheet,
+  PressableScale,
+  triggerHaptic,
   Title,
   Body,
+  Caption,
 } from './src/design-system';
 import HomeScreen from './src/screens/HomeScreen';
 import TasksScreen from './src/screens/TasksScreen';
@@ -18,6 +21,8 @@ import HabitsScreen from './src/screens/HabitsScreen';
 import GoalsScreen from './src/screens/GoalsScreen';
 import StatsScreen from './src/screens/StatsScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
+import ReviewScreen from './src/screens/ReviewScreen';
+import RemindersScreen from './src/screens/RemindersScreen';
 import WelcomeScreen from './src/screens/WelcomeScreen';
 import SplashScreen from './src/screens/SplashScreen';
 import TopNavBar from './src/components/TopNavBar';
@@ -166,6 +171,16 @@ export default function App() {
   }, []);
 
   const renderContent = () => {
+    if (splashVisible) {
+      return (
+        <SplashScreen
+          theme={theme}
+          isReady={isReady}
+          onFinish={() => setSplashVisible(false)}
+        />
+      );
+    }
+
     if (!isReady) {
       return <View style={{ flex: 1, backgroundColor: theme.background }} />;
     }
@@ -222,9 +237,24 @@ export default function App() {
             {activeTab === 'Habits' && <HabitsScreen theme={theme} />}
             {activeTab === 'Goals' && <GoalsScreen theme={theme} />}
             {activeTab === 'Stats' && (
-              <StatsScreen theme={theme} onOpenShare={() => setShareModalVisible(true)} />
+              <StatsScreen
+                theme={theme}
+                onOpenShare={() => setShareModalVisible(true)}
+                onOpenReview={() => setActiveTab('Review')}
+              />
             )}
-            {activeTab === 'Settings' && <SettingsScreen theme={theme} />}
+            {activeTab === 'Settings' && (
+              <SettingsScreen
+                theme={theme}
+                onOpenReminders={() => setActiveTab('Reminders')}
+              />
+            )}
+            {activeTab === 'Review' && (
+              <ReviewScreen theme={theme} onBack={() => setActiveTab('Stats')} />
+            )}
+            {activeTab === 'Reminders' && (
+              <RemindersScreen theme={theme} onBack={() => setActiveTab('Settings')} />
+            )}
           </ScreenTransition>
         </View>
         <BottomTabBar
@@ -238,54 +268,74 @@ export default function App() {
           onClose={() => setQuickAddVisible(false)}
           theme={theme}
         >
-          <Title color={theme.text} style={{ fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.4, marginBottom: 14 }}>
-            Create new
-          </Title>
-          <View style={{ gap: 10, paddingBottom: 8 }}>
-            <TouchableOpacity
-              style={[quickStyles.option, { backgroundColor: theme.surface, borderColor: theme.border }]}
-              onPress={() => {
-                setQuickAddVisible(false);
-                openTaskModal(null, format(new Date(), 'yyyy-MM-dd'));
-              }}
-              activeOpacity={0.75}
-            >
-              <CheckCircle size={20} color={theme.primary} weight="duotone" />
-              <View style={{ flex: 1 }}>
-                <Title color={theme.text} style={{ fontSize: 15 }}>New Task</Title>
-                <Body color={theme.textSecondary} style={{ fontSize: 12 }}>One-off to-do with optional due time & goal</Body>
-              </View>
-            </TouchableOpacity>
+          <View style={quickStyles.header}>
+            <Title color={theme.text} style={quickStyles.sheetTitle}>
+              Create new
+            </Title>
+            <Caption color={theme.textSecondary} style={quickStyles.sheetSub}>
+              Add a task, habit, or milestone to your day.
+            </Caption>
+          </View>
 
-            <TouchableOpacity
-              style={[quickStyles.option, { backgroundColor: theme.surface, borderColor: theme.border }]}
-              onPress={() => {
-                setQuickAddVisible(false);
-                openHabitModal();
-              }}
-              activeOpacity={0.75}
-            >
-              <Repeat size={20} color={theme.success} weight="duotone" />
-              <View style={{ flex: 1 }}>
-                <Title color={theme.text} style={{ fontSize: 15 }}>New Habit</Title>
-                <Body color={theme.textSecondary} style={{ fontSize: 12 }}>Daily or weekly routine to build or break</Body>
-              </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[quickStyles.option, { backgroundColor: theme.surface, borderColor: theme.border }]}
-              onPress={() => {
-                setQuickAddVisible(false);
-                openGoalModal();
-              }}
-              activeOpacity={0.75}
-            >
-              <Target size={20} color={theme.warning} weight="duotone" />
-              <View style={{ flex: 1 }}>
-                <Title color={theme.text} style={{ fontSize: 15 }}>New Goal</Title>
-                <Body color={theme.textSecondary} style={{ fontSize: 12 }}>Longer-term target with milestones</Body>
-              </View>
-            </TouchableOpacity>
+          <View style={quickStyles.list}>
+            {[
+              {
+                key: 'task',
+                title: 'New Task',
+                subtitle: 'One-off to-do with optional due time & goal',
+                icon: <CheckCircle size={20} color={theme.info || theme.accent} weight="regular" />,
+                iconBg: theme.infoSoft || theme.accentSoft,
+                onPress: () => openTaskModal(null, format(new Date(), 'yyyy-MM-dd')),
+              },
+              {
+                key: 'habit',
+                title: 'New Habit',
+                subtitle: 'Daily or weekly routine to build or break',
+                icon: <Repeat size={20} color={theme.success} weight="regular" />,
+                iconBg: theme.successSoft,
+                onPress: () => openHabitModal(),
+              },
+              {
+                key: 'goal',
+                title: 'New Goal',
+                subtitle: 'Longer-term target with milestones',
+                icon: <Target size={20} color={theme.warning} weight="regular" />,
+                iconBg: theme.warningSoft,
+                onPress: () => openGoalModal(),
+              },
+            ].map((item) => (
+              <PressableScale
+                key={item.key}
+                scaleTo={0.98}
+                onPress={() => {
+                  triggerHaptic('light');
+                  setQuickAddVisible(false);
+                  item.onPress();
+                }}
+                style={[
+                  quickStyles.option,
+                  {
+                    backgroundColor: theme.surface,
+                    borderColor: theme.border,
+                  },
+                ]}
+              >
+                <View style={[quickStyles.iconBadge, { backgroundColor: item.iconBg }]}>
+                  {item.icon}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Title color={theme.text} style={quickStyles.optionTitle}>
+                    {item.title}
+                  </Title>
+                  <Body color={theme.textSecondary} style={quickStyles.optionSub}>
+                    {item.subtitle}
+                  </Body>
+                </View>
+                <View style={[quickStyles.chevronWrap, { backgroundColor: theme.surfaceMuted }]}>
+                  <CaretRight size={14} color={theme.text} weight="bold" />
+                </View>
+              </PressableScale>
+            ))}
           </View>
         </BottomSheet>
         <AddHabitModal visible={habitModal?.visible} onClose={closeHabitModal} theme={theme} habitId={habitModal?.habitId} />
@@ -317,24 +367,59 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar style={isDarkMode ? 'light' : 'dark'} />
       {renderContent()}
-      {splashVisible && (
-        <SplashScreen
-          theme={theme}
-          isReady={isReady}
-          onFinish={() => setSplashVisible(false)}
-        />
-      )}
     </SafeAreaProvider>
   );
 }
 
 const quickStyles = StyleSheet.create({
+  header: {
+    marginBottom: 16,
+  },
+  sheetTitle: {
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: '700',
+    letterSpacing: -0.4,
+  },
+  sheetSub: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 3,
+  },
+  list: {
+    gap: 10,
+    paddingBottom: 8,
+  },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 15,
-    borderRadius: 16,
-    borderWidth: 1,
+    padding: 14,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
     gap: 12,
+  },
+  iconBadge: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionTitle: {
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: '600',
+  },
+  optionSub: {
+    fontSize: 12,
+    lineHeight: 16,
+    marginTop: 1,
+  },
+  chevronWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

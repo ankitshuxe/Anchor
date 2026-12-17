@@ -69,7 +69,7 @@ export default function SegmentedControl({
 const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
-    borderRadius: RADII.md,
+    borderRadius: RADII.pill,
     padding: SPACING.xs,
     gap: 3,
     marginBottom: 18,
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: SPACING.sm,
     paddingHorizontal: SPACING.sm,
-    borderRadius: 9,
+    borderRadius: RADII.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },

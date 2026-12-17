@@ -17,7 +17,7 @@ export default function IconSelector({ selectedIcon, onSelectIcon, theme, isBrea
 
   return (
     <View style={styles.container}>
-      <Caption style={[styles.label, { color: theme.textSecondary }]}>Icon</Caption>
+      <Caption style={[styles.label, { color: theme.textSecondary }]}>ICON</Caption>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {iconsToUse.map(iconName => {
           // Fallback just in case iconName doesn't exist
@@ -36,7 +36,7 @@ export default function IconSelector({ selectedIcon, onSelectIcon, theme, isBrea
               ]}
               onPress={() => onSelectIcon(iconName)}
             >
-              <IconComp color={isSelected ? theme.primaryText : theme.text} size={24} strokeWidth={2} />
+              <IconComp color={isSelected ? theme.primaryText : theme.text} size={20} weight={isSelected ? 'fill' : 'regular'} />
             </TouchableOpacity>
           );
         })}
@@ -47,13 +47,14 @@ export default function IconSelector({ selectedIcon, onSelectIcon, theme, isBrea
 
 const styles = StyleSheet.create({
   container: { marginBottom: 8 },
-  label: { marginBottom: 8, marginTop: 16 },
-  scroll: { gap: 12, paddingVertical: 4 },
+  label: { marginBottom: 8, marginTop: 14, fontSize: 11, fontWeight: '600', letterSpacing: 1.1 },
+  scroll: { gap: 10, paddingVertical: 4 },
   iconBtn: {
-    padding: 12,
-    borderRadius: 4,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: 1,
     alignItems: 'center',
-    justifyContent: 'center'
+    justifyContent: 'center',
   }
 });
