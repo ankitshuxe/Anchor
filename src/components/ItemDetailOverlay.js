@@ -20,9 +20,15 @@ import {
   Plus,
   ChartBar,
 } from 'phosphor-react-native';
-import { Title, Body, Caption } from './Typography';
-import Button from './Button';
-import { AnimatedCheckbox, PressableScale, USE_NATIVE_DRIVER } from '../theme/motion';
+import {
+  Title,
+  Body,
+  Caption,
+  Button,
+  AnimatedCheckbox,
+  PressableScale,
+  USE_NATIVE_DRIVER,
+} from '../design-system';
 
 export default function ItemDetailOverlay({
   visible,

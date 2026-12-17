@@ -1,8 +1,7 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Check, Flame } from 'phosphor-react-native';
-import { Title, Caption } from './Typography';
-import { AnimatedCheckbox } from '../theme/motion';
+import { Title, Caption, AnimatedCheckbox, PressableScale, triggerHaptic } from '../design-system';
 
 function HabitCard({
   habit,
@@ -52,10 +51,13 @@ function HabitCard({
         {isCompleted && <Check size={12} color="#FFFFFF" weight="bold" />}
       </AnimatedCheckbox>
 
-      <TouchableOpacity
+      <PressableScale
         style={styles.content}
-        activeOpacity={0.7}
-        onPress={() => (onPressBody ? onPressBody(habit.id) : onToggle(habit.id))}
+        scaleTo={0.985}
+        onPress={() => {
+          triggerHaptic('light');
+          onPressBody ? onPressBody(habit.id) : onToggle(habit.id);
+        }}
         onLongPress={() => onLongPress && onLongPress(habit.id)}
       >
         <Title
@@ -93,7 +95,7 @@ function HabitCard({
             </Caption>
           </View>
         </View>
-      </TouchableOpacity>
+      </PressableScale>
     </View>
   );
 }

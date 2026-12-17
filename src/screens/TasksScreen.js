@@ -11,11 +11,9 @@ import { format } from 'date-fns';
 import { MagnifyingGlass, Plus, X } from 'phosphor-react-native';
 import { useAnchorStore } from '../store/useAnchorStore';
 import TodayHeaderCard from '../components/TodayHeaderCard';
-import FilterPills from '../components/FilterPills';
+import { FilterPills, EmptyState, Body, Caption, HELVETICA_FONT, StaggeredItem, PressableScale, triggerHaptic } from '../design-system';
 import TaskCard from '../components/TaskCard';
-import EmptyState from '../components/EmptyState';
 import ItemDetailOverlay from '../components/ItemDetailOverlay';
-import { Body, Caption, HELVETICA_FONT } from '../components/Typography';
 
 export default function TasksScreen({ theme }) {
   const insets = useSafeAreaInsets();
@@ -116,20 +114,21 @@ export default function TasksScreen({ theme }) {
 
         {/* Task List */}
         {filteredTasks.length > 0 ? (
-          filteredTasks.map((task) => {
+          filteredTasks.map((task, idx) => {
             const linkedGoal = task.goalId
               ? goals.find((g) => g.id === task.goalId)
               : null;
             return (
-              <TaskCard
-                key={task.id}
-                task={task}
-                goalTitle={linkedGoal?.title}
-                theme={theme}
-                onToggle={toggleTask}
-                onPressBody={setSelectedTaskId}
-                onLongPress={setSelectedTaskId}
-              />
+              <StaggeredItem key={task.id} index={idx}>
+                <TaskCard
+                  task={task}
+                  goalTitle={linkedGoal?.title}
+                  theme={theme}
+                  onToggle={toggleTask}
+                  onPressBody={setSelectedTaskId}
+                  onLongPress={setSelectedTaskId}
+                />
+              </StaggeredItem>
             );
           })
         ) : (
@@ -152,19 +151,22 @@ export default function TasksScreen({ theme }) {
           </View>
         )}
 
-        <TouchableOpacity
+        <PressableScale
           style={[
             styles.addRow,
             { backgroundColor: theme.surface, borderColor: theme.border },
           ]}
-          onPress={() => openTaskModal(null, todayStr)}
-          activeOpacity={0.7}
+          scaleTo={0.98}
+          onPress={() => {
+            triggerHaptic('light');
+            openTaskModal(null, todayStr);
+          }}
         >
           <Plus size={15} color={theme.primary} weight="bold" />
           <Body color={theme.primary} style={{ fontWeight: '600', fontSize: 14 }}>
             Add new task
           </Body>
-        </TouchableOpacity>
+        </PressableScale>
       </ScrollView>
 
       <ItemDetailOverlay

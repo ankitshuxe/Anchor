@@ -2,8 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet, Animated, Easing } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CalendarBlank, CheckCircle, Repeat, Target, Plus } from 'phosphor-react-native';
-import { HELVETICA_FONT } from './Typography';
-import { PressableScale, USE_NATIVE_DRIVER } from '../theme/motion';
+import { HELVETICA_FONT, PressableScale, USE_NATIVE_DRIVER, triggerHaptic } from '../design-system';
 
 function TabPill({ label, Icon, isActive, onPress, theme }) {
   const pop = useRef(new Animated.Value(isActive ? 1 : 0.98)).current;
@@ -89,14 +88,22 @@ export default function BottomTabBar({ activeTab, setActiveTab, onQuickAdd, them
               key={tab.id}
               {...tab}
               isActive={activeTab === tab.id}
-              onPress={() => setActiveTab(tab.id)}
+              onPress={() => {
+                if (activeTab !== tab.id) {
+                  triggerHaptic('light');
+                  setActiveTab(tab.id);
+                }
+              }}
               theme={theme}
             />
           ))}
         </View>
 
         <PressableScale
-          onPress={onQuickAdd}
+          onPress={() => {
+            triggerHaptic('medium');
+            if (onQuickAdd) onQuickAdd();
+          }}
           scaleTo={0.92}
           style={[styles.addBtn, { backgroundColor: theme.navDockAddBg }]}
           accessibilityRole="button"

@@ -11,9 +11,14 @@ import Svg, { Rect } from 'react-native-svg';
 import { format, subDays } from 'date-fns';
 import { ShareNetwork, Copy, Check, X, Flame, TrendUp, CheckCircle, Target } from 'phosphor-react-native';
 import { useAnchorStore } from '../store/useAnchorStore';
-import { LargeTitle, Title, Body, Caption } from './Typography';
-import Button from './Button';
-import { PressableScale } from '../theme/motion';
+import {
+  LargeTitle,
+  Title,
+  Body,
+  Caption,
+  Button,
+  PressableScale,
+} from '../design-system';
 
 export default function ShareInsightModal({ visible, onClose, theme }) {
   const habits = useAnchorStore((state) => state.habits);

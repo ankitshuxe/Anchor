@@ -5,12 +5,10 @@ import { format } from 'date-fns';
 import { Plus } from 'phosphor-react-native';
 import { useAnchorStore } from '../store/useAnchorStore';
 import TodayHeaderCard from '../components/TodayHeaderCard';
-import FilterPills from '../components/FilterPills';
+import { FilterPills, EmptyState, Body, Caption, StaggeredItem, PressableScale, triggerHaptic } from '../design-system';
 import HabitCard from '../components/HabitCard';
-import EmptyState from '../components/EmptyState';
 import ItemDetailOverlay from '../components/ItemDetailOverlay';
 import HabitDetailModal from '../components/HabitDetailModal';
-import { Body, Caption } from '../components/Typography';
 
 export default function HabitsScreen({ theme }) {
   const insets = useSafeAreaInsets();
@@ -82,16 +80,17 @@ export default function HabitsScreen({ theme }) {
 
         {/* Habits List */}
         {filteredHabits.length > 0 ? (
-          filteredHabits.map((habit) => (
-            <HabitCard
-              key={habit.id}
-              habit={habit}
-              theme={theme}
-              dateStr={todayStr}
-              onToggle={(id) => toggleCompletion(id, todayStr)}
-              onPressBody={setSelectedHabitId}
-              onLongPress={setSelectedHabitId}
-            />
+          filteredHabits.map((habit, idx) => (
+            <StaggeredItem key={habit.id} index={idx}>
+              <HabitCard
+                habit={habit}
+                theme={theme}
+                dateStr={todayStr}
+                onToggle={(id) => toggleCompletion(id, todayStr)}
+                onPressBody={setSelectedHabitId}
+                onLongPress={setSelectedHabitId}
+              />
+            </StaggeredItem>
           ))
         ) : (
           <View
@@ -109,19 +108,22 @@ export default function HabitsScreen({ theme }) {
           </View>
         )}
 
-        <TouchableOpacity
+        <PressableScale
           style={[
             styles.addRow,
             { backgroundColor: theme.surface, borderColor: theme.border },
           ]}
-          onPress={() => openHabitModal()}
-          activeOpacity={0.7}
+          scaleTo={0.98}
+          onPress={() => {
+            triggerHaptic('light');
+            openHabitModal();
+          }}
         >
           <Plus size={15} color={theme.primary} weight="bold" />
           <Body color={theme.primary} style={{ fontWeight: '600', fontSize: 14 }}>
             Add new habit
           </Body>
-        </TouchableOpacity>
+        </PressableScale>
       </ScrollView>
 
       <ItemDetailOverlay

@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useEffect } from 'react';
-import { View, StyleSheet, TouchableOpacity, ScrollView, Dimensions } from 'react-native';
+import { View, StyleSheet, ScrollView, Dimensions } from 'react-native';
 import { startOfWeek, addDays, format, isSameDay } from 'date-fns';
-import { Caption, Title } from './Typography';
+import { Caption, Title, PressableScale, animateLayout, triggerHaptic } from '../design-system';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const ITEM_WIDTH = Math.floor((SCREEN_WIDTH - 24) / 7);
@@ -39,7 +39,7 @@ export default function WeeklyCalendar({ selectedDate, onSelectDate, theme }) {
           const isToday = isSameDay(day, today);
 
           return (
-            <TouchableOpacity
+            <PressableScale
               key={day.toISOString()}
               style={[
                 styles.dayContainer,
@@ -50,8 +50,12 @@ export default function WeeklyCalendar({ selectedDate, onSelectDate, theme }) {
                   borderWidth: StyleSheet.hairlineWidth,
                 },
               ]}
-              onPress={() => onSelectDate(day)}
-              activeOpacity={0.7}
+              onPress={() => {
+                triggerHaptic('light');
+                animateLayout();
+                onSelectDate(day);
+              }}
+              scaleTo={0.94}
             >
               <Caption
                 style={[
@@ -80,7 +84,7 @@ export default function WeeklyCalendar({ selectedDate, onSelectDate, theme }) {
               >
                 {format(day, 'd')}
               </Title>
-            </TouchableOpacity>
+            </PressableScale>
           );
         })}
       </ScrollView>

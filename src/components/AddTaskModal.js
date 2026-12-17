@@ -10,9 +10,7 @@ import {
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { addDays, format } from 'date-fns';
 import { useAnchorStore } from '../store/useAnchorStore';
-import BottomSheet from './BottomSheet';
-import Button from './Button';
-import { Title, Caption, HELVETICA_FONT } from './Typography';
+import { BottomSheet, Button, Title, Caption, HELVETICA_FONT } from '../design-system';
 
 export default function AddTaskModal({ visible, onClose, theme, taskId, defaultDate, defaultGoalId }) {
   const tasks = useAnchorStore((state) => state.tasks);

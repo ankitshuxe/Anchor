@@ -4,7 +4,14 @@ import { useColorScheme, View, DeviceEventEmitter, Platform } from 'react-native
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { format } from 'date-fns';
 import { CheckCircle, Repeat, Target } from 'phosphor-react-native';
-import { FadeSlideIn } from './src/theme/motion';
+import {
+  getTheme,
+  ScreenTransition,
+  BottomSheet,
+  PopupSheet,
+  Title,
+  Body,
+} from './src/design-system';
 import HomeScreen from './src/screens/HomeScreen';
 import TasksScreen from './src/screens/TasksScreen';
 import HabitsScreen from './src/screens/HabitsScreen';
@@ -16,17 +23,16 @@ import SplashScreen from './src/screens/SplashScreen';
 import TopNavBar from './src/components/TopNavBar';
 import AtmosphericGradient from './src/components/AtmosphericGradient';
 import BottomTabBar from './src/components/BottomTabBar';
-import BottomSheet from './src/components/BottomSheet';
-import { Title, Body } from './src/components/Typography';
+
 import AddHabitModal from './src/components/AddHabitModal';
 import AddTaskModal from './src/components/AddTaskModal';
 import AddGoalModal from './src/components/AddGoalModal';
-import PopupSheet from './src/components/PopupSheet';
+
 import CelebrationModal from './src/components/CelebrationModal';
 import ShareInsightModal from './src/components/ShareInsightModal';
 import { TouchableOpacity, StyleSheet } from 'react-native';
 import LoginScreen from './src/screens/LoginScreen';
-import { colors } from './src/theme/colors';
+
 import { useAnchorStore } from './src/store/useAnchorStore';
 import { supabase } from './src/lib/supabase';
 import Notifications from './src/lib/notifications';
@@ -46,7 +52,7 @@ export default function App() {
   const systemColorScheme = useColorScheme();
   const themePreference = useAnchorStore((state) => state.themePreference);
   const activeScheme = themePreference === 'system' ? (systemColorScheme || 'light') : themePreference;
-  const theme = colors[activeScheme] || colors.light;
+  const theme = getTheme(activeScheme);
   const isDarkMode = activeScheme === 'dark';
   
   const hasHabits = useAnchorStore((state) => state.habits.length > 0);
@@ -56,6 +62,7 @@ export default function App() {
   const setHasSeenOnboarding = useAnchorStore((state) => state.setHasSeenOnboarding);
   
   const [isReady, setIsReady] = useState(false);
+  const [splashVisible, setSplashVisible] = useState(true);
   const [activeTab, setActiveTab] = useState('Home');
   const [quickAddVisible, setQuickAddVisible] = useState(false);
   const [shareModalVisible, setShareModalVisible] = useState(false);
@@ -158,47 +165,42 @@ export default function App() {
     };
   }, []);
 
-  if (!isReady) {
-    return (
-      <SafeAreaProvider>
-        <StatusBar style={isDarkMode ? 'light' : 'dark'} />
-        <SplashScreen theme={theme} />
-      </SafeAreaProvider>
-    );
-  }
+  const renderContent = () => {
+    if (!isReady) {
+      return <View style={{ flex: 1, backgroundColor: theme.background }} />;
+    }
 
-  if (!isLoggedIn) {
-    return (
-      <SafeAreaProvider>
-        <View style={{ flex: 1, backgroundColor: theme.background }}>
-          <StatusBar style={isDarkMode ? 'light' : 'dark'} />
+    if (!isLoggedIn) {
+      return (
+        <ScreenTransition transitionKey="login" style={{ backgroundColor: theme.background }}>
           <LoginScreen theme={theme} />
           <PopupSheet theme={theme} />
-        </View>
-      </SafeAreaProvider>
-    );
-  }
+        </ScreenTransition>
+      );
+    }
 
-  if (!hasSeenOnboarding) {
-    return (
-      <SafeAreaProvider>
-        <View style={{ flex: 1, backgroundColor: theme.background }}>
-          <StatusBar style={isDarkMode ? 'light' : 'dark'} />
-          <WelcomeScreen theme={theme} onStart={() => {
-            setHasSeenOnboarding(true);
-            openHabitModal(); // Open modal right away to add first habit
-          }} />
-          <AddHabitModal visible={habitModal?.visible} onClose={closeHabitModal} theme={theme} habitId={habitModal?.habitId} />
+    if (!hasSeenOnboarding) {
+      return (
+        <ScreenTransition transitionKey="onboarding" style={{ backgroundColor: theme.background }}>
+          <WelcomeScreen
+            theme={theme}
+            onStart={() => {
+              setHasSeenOnboarding(true);
+            }}
+          />
+          <AddHabitModal
+            visible={habitModal?.visible}
+            onClose={closeHabitModal}
+            theme={theme}
+            habitId={habitModal?.habitId}
+          />
           <PopupSheet theme={theme} />
-        </View>
-      </SafeAreaProvider>
-    );
-  }
+        </ScreenTransition>
+      );
+    }
 
-  return (
-    <SafeAreaProvider>
+    return (
       <View style={{ flex: 1, backgroundColor: theme.navDockBg }}>
-        <StatusBar style={isDarkMode ? 'light' : 'dark'} />
         <View
           style={{
             flex: 1,
@@ -214,7 +216,7 @@ export default function App() {
             setActiveTab={setActiveTab} 
             theme={theme} 
           />
-          <FadeSlideIn key={activeTab} offsetY={6} duration={180} style={{ flex: 1 }}>
+          <ScreenTransition transitionKey={activeTab} offsetY={6} duration={180}>
             {activeTab === 'Home' && <HomeScreen theme={theme} />}
             {activeTab === 'Tasks' && <TasksScreen theme={theme} />}
             {activeTab === 'Habits' && <HabitsScreen theme={theme} />}
@@ -223,7 +225,7 @@ export default function App() {
               <StatsScreen theme={theme} onOpenShare={() => setShareModalVisible(true)} />
             )}
             {activeTab === 'Settings' && <SettingsScreen theme={theme} />}
-          </FadeSlideIn>
+          </ScreenTransition>
         </View>
         <BottomTabBar
           activeTab={activeTab}
@@ -308,6 +310,20 @@ export default function App() {
         />
         <PopupSheet theme={theme} />
       </View>
+    );
+  };
+
+  return (
+    <SafeAreaProvider>
+      <StatusBar style={isDarkMode ? 'light' : 'dark'} />
+      {renderContent()}
+      {splashVisible && (
+        <SplashScreen
+          theme={theme}
+          isReady={isReady}
+          onFinish={() => setSplashVisible(false)}
+        />
+      )}
     </SafeAreaProvider>
   );
 }

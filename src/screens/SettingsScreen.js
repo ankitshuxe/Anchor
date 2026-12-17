@@ -3,8 +3,7 @@ import { View, StyleSheet, ScrollView, TouchableOpacity, Share, Platform } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAnchorStore } from '../store/useAnchorStore';
 import TodayHeaderCard from '../components/TodayHeaderCard';
-import SegmentedControl from '../components/SegmentedControl';
-import { Title, Body, Caption } from '../components/Typography';
+import { SegmentedControl, Title, Body, Caption } from '../design-system';
 import { supabase } from '../lib/supabase';
 
 export default function SettingsScreen({ theme }) {

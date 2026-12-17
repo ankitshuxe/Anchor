@@ -9,9 +9,7 @@ import {
 import { addDays, format } from 'date-fns';
 import { Plus, X, Check } from 'phosphor-react-native';
 import { useAnchorStore } from '../store/useAnchorStore';
-import BottomSheet from './BottomSheet';
-import Button from './Button';
-import { Title, Body, Caption, HELVETICA_FONT } from './Typography';
+import { BottomSheet, Button, Title, Body, Caption, HELVETICA_FONT } from '../design-system';
 
 const CATEGORIES = ['Personal', 'Health', 'Career', 'Learning', 'Finance'];
 

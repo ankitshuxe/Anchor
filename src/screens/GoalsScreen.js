@@ -4,11 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Plus } from 'phosphor-react-native';
 import { useAnchorStore } from '../store/useAnchorStore';
 import TodayHeaderCard from '../components/TodayHeaderCard';
-import FilterPills from '../components/FilterPills';
+import { FilterPills, EmptyState, Body, Caption, StaggeredItem, PressableScale, triggerHaptic } from '../design-system';
 import GoalCard from '../components/GoalCard';
-import EmptyState from '../components/EmptyState';
 import ItemDetailOverlay from '../components/ItemDetailOverlay';
-import { Body, Caption } from '../components/Typography';
 
 export default function GoalsScreen({ theme }) {
   const insets = useSafeAreaInsets();
@@ -72,15 +70,16 @@ export default function GoalsScreen({ theme }) {
 
         {/* Goals List */}
         {filteredGoals.length > 0 ? (
-          filteredGoals.map((goal) => (
-            <GoalCard
-              key={goal.id}
-              goal={goal}
-              linkedTasksCount={tasks.filter((t) => t.goalId === goal.id).length}
-              theme={theme}
-              onToggleComplete={toggleGoalComplete}
-              onPressBody={setSelectedGoalId}
-            />
+          filteredGoals.map((goal, idx) => (
+            <StaggeredItem key={goal.id} index={idx}>
+              <GoalCard
+                goal={goal}
+                linkedTasksCount={tasks.filter((t) => t.goalId === goal.id).length}
+                theme={theme}
+                onToggleComplete={toggleGoalComplete}
+                onPressBody={setSelectedGoalId}
+              />
+            </StaggeredItem>
           ))
         ) : (
           <View
@@ -102,19 +101,22 @@ export default function GoalsScreen({ theme }) {
           </View>
         )}
 
-        <TouchableOpacity
+        <PressableScale
           style={[
             styles.addRow,
             { backgroundColor: theme.surface, borderColor: theme.border },
           ]}
-          onPress={() => openGoalModal()}
-          activeOpacity={0.7}
+          scaleTo={0.98}
+          onPress={() => {
+            triggerHaptic('light');
+            openGoalModal();
+          }}
         >
           <Plus size={15} color={theme.primary} weight="bold" />
           <Body color={theme.primary} style={{ fontWeight: '600', fontSize: 14 }}>
             Add new goal
           </Body>
-        </TouchableOpacity>
+        </PressableScale>
       </ScrollView>
 
       <ItemDetailOverlay

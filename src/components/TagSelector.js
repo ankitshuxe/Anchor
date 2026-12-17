@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
-import { Title, Caption } from './Typography';
+import { Title, Caption } from '../design-system';
 
 export default function TagSelector({ selectedTags, onToggleTag, theme }) {
   const allTags = Object.keys(theme.tags || {});

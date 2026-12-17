@@ -2,7 +2,7 @@ import React from 'react';
 import { View, TouchableOpacity, StyleSheet, Text } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Sparkle, Clock } from 'phosphor-react-native';
-import { LargeTitle, Caption, Body } from './Typography';
+import { LargeTitle, Caption, Body } from '../design-system';
 
 export default function TodayHeaderCard({
   title,

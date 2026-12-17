@@ -2,14 +2,19 @@ import React, { useState } from 'react';
 import { View, StyleSheet, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, Alert } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
-import Button from '../components/Button';
-import BottomSheet from '../components/BottomSheet';
+import {
+  Button,
+  BottomSheet,
+  Heading,
+  Title,
+  Body,
+  Caption,
+  FadeSlideIn,
+} from '../design-system';
 import AtmosphericGradient from '../components/AtmosphericGradient';
 import { useAnchorStore } from '../store/useAnchorStore';
 import { Envelope, User } from 'phosphor-react-native';
 import { GoogleIcon, AppleIcon } from '../components/SocialIcons';
-import { Heading, Title, Body, Caption } from '../components/Typography';
-import { FadeSlideIn } from '../theme/motion';
 import { supabase, isConfigured } from '../lib/supabase';
 
 let GoogleSigninModule = null;

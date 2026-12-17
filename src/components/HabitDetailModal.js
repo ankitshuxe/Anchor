@@ -3,10 +3,15 @@ import { View, StyleSheet, ScrollView, TouchableOpacity, Dimensions, Animated, T
 import { X, CaretDown } from 'phosphor-react-native';
 import { IconMap } from './IconMap';
 import { subDays, startOfWeek, eachDayOfInterval, format, startOfMonth, subMonths, isSameMonth } from 'date-fns';
-import BottomSheet from './BottomSheet';
-import SegmentedControl from './SegmentedControl';
+import {
+  BottomSheet,
+  SegmentedControl,
+  Heading,
+  Title,
+  Body,
+  Caption,
+} from '../design-system';
 import { useAnchorStore } from '../store/useAnchorStore';
-import { Heading, Title, Body, Caption } from './Typography';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 

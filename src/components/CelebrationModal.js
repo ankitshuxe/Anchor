@@ -8,9 +8,7 @@ import {
 } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { ShareNetwork } from 'phosphor-react-native';
-import { LargeTitle, Body, Caption, Title } from './Typography';
-import Button from './Button';
-import { USE_NATIVE_DRIVER } from '../theme/motion';
+import { LargeTitle, Body, Caption, Title, Button, USE_NATIVE_DRIVER, triggerHaptic } from '../design-system';
 
 export default function CelebrationModal({
   visible,
@@ -27,6 +25,7 @@ export default function CelebrationModal({
 
   useEffect(() => {
     if (visible) {
+      triggerHaptic('success');
       scaleAnim.setValue(0.84);
       opacityAnim.setValue(0);
       ringScale.setValue(0.6);

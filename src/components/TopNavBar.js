@@ -2,8 +2,7 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChartBar, GearSix } from 'phosphor-react-native';
-import { HELVETICA_FONT } from './Typography';
-import { PressableScale } from '../theme/motion';
+import { HELVETICA_FONT, PressableScale, triggerHaptic } from '../design-system';
 
 export default function TopNavBar({ activeTab, setActiveTab, theme }) {
   const insets = useSafeAreaInsets();
@@ -21,7 +20,10 @@ export default function TopNavBar({ activeTab, setActiveTab, theme }) {
       ]}
     >
       <PressableScale
-        onPress={() => setActiveTab(isStats ? 'Home' : 'Stats')}
+        onPress={() => {
+          triggerHaptic('light');
+          setActiveTab(isStats ? 'Home' : 'Stats');
+        }}
         scaleTo={0.9}
         style={[
           styles.iconBtn,
@@ -41,7 +43,10 @@ export default function TopNavBar({ activeTab, setActiveTab, theme }) {
       </PressableScale>
 
       <PressableScale
-        onPress={() => setActiveTab(isSettings ? 'Home' : 'Settings')}
+        onPress={() => {
+          triggerHaptic('light');
+          setActiveTab(isSettings ? 'Home' : 'Settings');
+        }}
         scaleTo={0.9}
         style={[
           styles.iconBtn,

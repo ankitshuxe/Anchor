@@ -11,7 +11,7 @@ import TaskCard from '../components/TaskCard';
 import GoalCard from '../components/GoalCard';
 import ItemDetailOverlay from '../components/ItemDetailOverlay';
 import HabitDetailModal from '../components/HabitDetailModal';
-import { Body, Caption } from '../components/Typography';
+import { Body, Caption, StaggeredItem } from '../design-system';
 
 export default function HomeScreen({ theme }) {
   const insets = useSafeAreaInsets();
@@ -243,20 +243,21 @@ export default function HomeScreen({ theme }) {
                     {group.label}
                   </Caption>
                 ) : null}
-                {group.items.map((task) => {
+                {group.items.map((task, idx) => {
                   const linkedGoal = task.goalId
                     ? goals.find((g) => g.id === task.goalId)
                     : null;
                   return (
-                    <TaskCard
-                      key={task.id}
-                      task={task}
-                      goalTitle={linkedGoal?.title}
-                      theme={theme}
-                      onToggle={toggleTask}
-                      onPressBody={(id) => setSelectedItem({ type: 'task', id })}
-                      onLongPress={(id) => setSelectedItem({ type: 'task', id })}
-                    />
+                    <StaggeredItem key={task.id} index={idx}>
+                      <TaskCard
+                        task={task}
+                        goalTitle={linkedGoal?.title}
+                        theme={theme}
+                        onToggle={toggleTask}
+                        onPressBody={(id) => setSelectedItem({ type: 'task', id })}
+                        onLongPress={(id) => setSelectedItem({ type: 'task', id })}
+                      />
+                    </StaggeredItem>
                   );
                 })}
               </View>
@@ -297,16 +298,17 @@ export default function HomeScreen({ theme }) {
           </View>
 
           {todaysHabits.length > 0 ? (
-            todaysHabits.map((habit) => (
-              <HabitCard
-                key={habit.id}
-                habit={habit}
-                theme={theme}
-                dateStr={dateStr}
-                onToggle={(id) => toggleCompletion(id, dateStr)}
-                onPressBody={(id) => setSelectedItem({ type: 'habit', id })}
-                onLongPress={(id) => setSelectedItem({ type: 'habit', id })}
-              />
+            todaysHabits.map((habit, idx) => (
+              <StaggeredItem key={habit.id} index={idx}>
+                <HabitCard
+                  habit={habit}
+                  theme={theme}
+                  dateStr={dateStr}
+                  onToggle={(id) => toggleCompletion(id, dateStr)}
+                  onPressBody={(id) => setSelectedItem({ type: 'habit', id })}
+                  onLongPress={(id) => setSelectedItem({ type: 'habit', id })}
+                />
+              </StaggeredItem>
             ))
           ) : (
             <TouchableOpacity
@@ -344,15 +346,16 @@ export default function HomeScreen({ theme }) {
           </View>
 
           {activeGoals.length > 0 ? (
-            activeGoals.map((goal) => (
-              <GoalCard
-                key={goal.id}
-                goal={goal}
-                linkedTasksCount={tasks.filter((t) => t.goalId === goal.id).length}
-                theme={theme}
-                onToggleComplete={toggleGoalComplete}
-                onPressBody={(id) => setSelectedItem({ type: 'goal', id })}
-              />
+            activeGoals.map((goal, idx) => (
+              <StaggeredItem key={goal.id} index={idx}>
+                <GoalCard
+                  goal={goal}
+                  linkedTasksCount={tasks.filter((t) => t.goalId === goal.id).length}
+                  theme={theme}
+                  onToggleComplete={toggleGoalComplete}
+                  onPressBody={(id) => setSelectedItem({ type: 'goal', id })}
+                />
+              </StaggeredItem>
             ))
           ) : (
             <TouchableOpacity

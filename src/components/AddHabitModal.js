@@ -2,12 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, TextInput, TouchableOpacity, ScrollView, Platform, Text } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useAnchorStore } from '../store/useAnchorStore';
-import BottomSheet from './BottomSheet';
-import Button from './Button';
-import SegmentedControl from './SegmentedControl';
+import {
+  BottomSheet,
+  Button,
+  SegmentedControl,
+  Toggle,
+  Title,
+  Body,
+  Caption,
+  HELVETICA_FONT,
+} from '../design-system';
 import IconSelector from './IconSelector';
-import Toggle from './Toggle';
-import { Title, Body, Caption, HELVETICA_FONT } from './Typography';
 import { format } from 'date-fns';
 import Notifications from '../lib/notifications';
 

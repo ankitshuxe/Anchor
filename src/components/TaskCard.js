@@ -1,8 +1,7 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity, Text } from 'react-native';
+import { View, StyleSheet, Text } from 'react-native';
 import { Check, Clock } from 'phosphor-react-native';
-import { Title, Caption } from './Typography';
-import { AnimatedCheckbox } from '../theme/motion';
+import { Title, Caption, AnimatedCheckbox, PressableScale, triggerHaptic } from '../design-system';
 
 const formatTimeLabel = (timeStr) => {
   if (!timeStr) return null;
@@ -51,10 +50,13 @@ function TaskCard({ task, goalTitle, theme, onToggle, onPressBody, onLongPress }
         {isCompleted && <Check size={12} color="#FFFFFF" weight="bold" />}
       </AnimatedCheckbox>
 
-      <TouchableOpacity
+      <PressableScale
         style={styles.content}
-        activeOpacity={0.7}
-        onPress={() => (onPressBody ? onPressBody(task.id) : onToggle(task.id))}
+        scaleTo={0.985}
+        onPress={() => {
+          triggerHaptic('light');
+          onPressBody ? onPressBody(task.id) : onToggle(task.id);
+        }}
         onLongPress={() => onLongPress && onLongPress(task.id)}
       >
         <Title
@@ -124,7 +126,7 @@ function TaskCard({ task, goalTitle, theme, onToggle, onPressBody, onLongPress }
             </View>
           ) : null}
         </View>
-      </TouchableOpacity>
+      </PressableScale>
     </View>
   );
 }

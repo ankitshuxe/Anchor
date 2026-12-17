@@ -1,14 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { View, StyleSheet, Dimensions, Animated, TouchableOpacity, Text } from 'react-native';
+import { View, StyleSheet, Dimensions, Animated, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Button from '../components/Button';
+import { Button, Heading, Caption, Body, PressableScale, FadeSlideIn, triggerHaptic } from '../design-system';
 import AtmosphericGradient from '../components/AtmosphericGradient';
 import {
   AwarenessIllustration,
   ClarityIllustration,
   ActionIllustration,
 } from '../components/Illustrations';
-import { Heading, Caption, Body } from '../components/Typography';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -54,11 +53,20 @@ export default function WelcomeScreen({ theme, onStart }) {
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <AtmosphericGradient theme={theme} height={260} />
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={onStart} activeOpacity={0.7} style={styles.skipBtn}>
+        <PressableScale
+          onPress={() => {
+            triggerHaptic('light');
+            onStart();
+          }}
+          scaleTo={0.95}
+          style={styles.skipBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Skip onboarding"
+        >
           <Caption color={theme.textSecondary} style={styles.skipText}>
             Skip
           </Caption>
-        </TouchableOpacity>
+        </PressableScale>
       </View>
       <Animated.ScrollView
         ref={scrollViewRef}
@@ -121,7 +129,7 @@ export default function WelcomeScreen({ theme, onStart }) {
         })}
       </Animated.ScrollView>
 
-      <View style={styles.footer}>
+      <FadeSlideIn delay={120} offsetY={12} style={styles.footer}>
         <View style={styles.pagination}>
           {SLIDES.map((_, i) => {
             const opacity = scrollX.interpolate({
@@ -163,7 +171,7 @@ export default function WelcomeScreen({ theme, onStart }) {
           pill
           variant="primary"
         />
-      </View>
+      </FadeSlideIn>
     </SafeAreaView>
   );
 }

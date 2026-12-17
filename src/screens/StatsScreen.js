@@ -6,8 +6,7 @@ import { ShareNetwork } from 'phosphor-react-native';
 import { useAnchorStore } from '../store/useAnchorStore';
 import TodayHeaderCard from '../components/TodayHeaderCard';
 import HabitDetailModal from '../components/HabitDetailModal';
-import { Heading, Title, Body, Caption } from '../components/Typography';
-import { FadeSlideIn, PressableScale } from '../theme/motion';
+import { Heading, Title, Body, Caption, FadeSlideIn, PressableScale } from '../design-system';
 
 export default function StatsScreen({ theme, onOpenShare }) {
   const [selectedDetailHabitId, setSelectedDetailHabitId] = React.useState(null);

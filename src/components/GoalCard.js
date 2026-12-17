@@ -1,9 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, TouchableOpacity, Animated, Easing } from 'react-native';
+import { View, StyleSheet, Animated, Easing } from 'react-native';
 import { format } from 'date-fns';
 import { Check, CalendarBlank, Repeat, CheckCircle } from 'phosphor-react-native';
-import { Title, Caption, Heading } from './Typography';
-import { AnimatedCheckbox } from '../theme/motion';
+import { Title, Caption, Heading, AnimatedCheckbox, PressableScale, triggerHaptic } from '../design-system';
 
 function GoalCard({
   goal,
@@ -47,7 +46,7 @@ function GoalCard({
   }
 
   return (
-    <TouchableOpacity
+    <PressableScale
       style={[
         styles.card,
         {
@@ -55,8 +54,11 @@ function GoalCard({
           borderColor: theme.border,
         },
       ]}
-      activeOpacity={0.75}
-      onPress={() => onPressBody && onPressBody(goal.id)}
+      scaleTo={0.985}
+      onPress={() => {
+        triggerHaptic('light');
+        if (onPressBody) onPressBody(goal.id);
+      }}
     >
       {/* Top Meta Row: Category pill + due date / linked counts */}
       <View style={styles.topMetaRow}>
@@ -148,7 +150,7 @@ function GoalCard({
           ]}
         />
       </View>
-    </TouchableOpacity>
+    </PressableScale>
   );
 }
 

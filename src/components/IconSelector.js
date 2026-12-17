@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { IconMap } from './IconMap';
-import { Caption } from './Typography';
+import { Caption } from '../design-system';
 
 const BUILD_ICONS = [
   'Activity', 'Star', 'Heart', 'Smile', 'Book', 'Code', 'Apple', 'Sun', 
