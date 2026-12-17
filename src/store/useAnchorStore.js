@@ -40,13 +40,6 @@ const scheduleHabitNotifications = async (habits) => {
   }
 };
 
-let storage;
-try {
-  const { createMMKV } = require('react-native-mmkv');
-  storage = createMMKV();
-} catch (e) {
-  storage = null;
-}
 let syncTimeout = null;
 
 const calculateStats = (completions) => {
@@ -96,25 +89,13 @@ const calculateStats = (completions) => {
 
 const zustandStorage = {
   setItem: async (name, value) => {
-    if (storage) {
-      storage.set(name, value);
-    } else {
-      await AsyncStorage.setItem(name, value);
-    }
+    await AsyncStorage.setItem(name, value);
   },
   getItem: async (name) => {
-    if (storage) {
-      const value = storage.getString(name);
-      return value ?? null;
-    }
     return await AsyncStorage.getItem(name);
   },
   removeItem: async (name) => {
-    if (storage) {
-      storage.delete(name);
-    } else {
-      await AsyncStorage.removeItem(name);
-    }
+    await AsyncStorage.removeItem(name);
   },
 };
 
