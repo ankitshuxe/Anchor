@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, Modal, Animated, PanResponder, Dimensions, KeyboardAvoidingView, Platform, TouchableWithoutFeedback } from 'react-native';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 export default function BottomSheet({ visible, onClose, children, theme }) {
   const translateY = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
@@ -13,8 +14,8 @@ export default function BottomSheet({ visible, onClose, children, theme }) {
       setShowModal(true);
     } else {
       Animated.parallel([
-        Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 250, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0, duration: 200, useNativeDriver: true })
+        Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 250, useNativeDriver: USE_NATIVE_DRIVER }),
+        Animated.timing(opacity, { toValue: 0, duration: 200, useNativeDriver: USE_NATIVE_DRIVER })
       ]).start(() => {
         setShowModal(false);
       });
@@ -27,13 +28,13 @@ export default function BottomSheet({ visible, onClose, children, theme }) {
     Animated.parallel([
       Animated.spring(translateY, { 
         toValue: 0, 
-        useNativeDriver: true, 
+        useNativeDriver: USE_NATIVE_DRIVER, 
         damping: 20, 
         stiffness: 100,
         restDisplacementThreshold: 10,
         restSpeedThreshold: 10
       }),
-      Animated.timing(opacity, { toValue: 0.68, duration: 250, useNativeDriver: true })
+      Animated.timing(opacity, { toValue: 0.68, duration: 250, useNativeDriver: USE_NATIVE_DRIVER })
     ]).start();
   };
 
@@ -53,7 +54,7 @@ export default function BottomSheet({ visible, onClose, children, theme }) {
         if (gestureState.dy > 150 || gestureState.vy > 1.5) {
           onClose(); // Swipe down to close
         } else {
-          Animated.spring(translateY, { toValue: 0, useNativeDriver: true, damping: 20, stiffness: 100 }).start(); // Snap back
+          Animated.spring(translateY, { toValue: 0, useNativeDriver: USE_NATIVE_DRIVER, damping: 20, stiffness: 100 }).start(); // Snap back
         }
       }
     })
@@ -75,16 +76,8 @@ export default function BottomSheet({ visible, onClose, children, theme }) {
               styles.sheet, 
               { 
                 backgroundColor: theme.background,
-                borderTopColor: theme.background === '#111111' ? theme.border : theme.textSecondary,
+                borderTopColor: theme.border,
                 borderTopWidth: 1,
-                borderLeftWidth: 1,
-                borderRightWidth: 1,
-                borderColor: theme.background === '#111111' ? theme.border : theme.textSecondary,
-                shadowColor: '#000',
-                shadowOffset: { width: 0, height: -10 },
-                shadowOpacity: 0.15,
-                shadowRadius: 20,
-                elevation: 24,
                 transform: [{ translateY }] 
               }
             ]}
@@ -104,7 +97,7 @@ export default function BottomSheet({ visible, onClose, children, theme }) {
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFillObject },
-  sheet: { borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 24, paddingBottom: 40, maxHeight: '95%' },
-  handleContainer: { alignItems: 'center', paddingTop: 16, paddingBottom: 24, width: '100%' },
-  handle: { width: 40, height: 4, borderRadius: 2 }
+  sheet: { borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingHorizontal: 20, paddingBottom: 28, maxHeight: '92%' },
+  handleContainer: { alignItems: 'center', paddingTop: 12, paddingBottom: 18, width: '100%' },
+  handle: { width: 38, height: 4, borderRadius: 2 }
 });

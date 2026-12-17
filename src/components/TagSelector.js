@@ -18,14 +18,16 @@ export default function TagSelector({ selectedTags, onToggleTag, theme }) {
               style={[
                 styles.tag, 
                 { 
-                  backgroundColor: isActive ? color : 'transparent',
-                  borderColor: isActive ? color : theme.border
+                  backgroundColor: isActive ? theme.primary : 'transparent',
+                  borderColor: isActive ? theme.primary : theme.border
                 }
               ]}
               onPress={() => onToggleTag(tag)}
+              accessibilityRole="button"
+              accessibilityLabel={`Tag ${tag}`}
             >
               {!isActive && <View style={[styles.dot, { backgroundColor: color }]} />}
-              <Title style={[styles.text, { color: isActive ? '#FFFFFF' : theme.textSecondary }]}>
+              <Title style={[styles.text, { color: isActive ? theme.primaryText : theme.textSecondary }]}>
                 {tag}
               </Title>
             </TouchableOpacity>
@@ -53,7 +55,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 6,
     paddingHorizontal: 12,
-    borderRadius: 8, // Flatter radius
+    borderRadius: 4,
     borderWidth: 1
   },
   dot: {

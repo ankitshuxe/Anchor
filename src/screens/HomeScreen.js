@@ -1,156 +1,416 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, FlatList, TouchableOpacity, Platform, StatusBar as RNStatusBar, TextInput } from 'react-native';
+import React, { useState, useMemo } from 'react';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHabitStore } from '../store/useHabitStore';
+import { format, isSameDay } from 'date-fns';
+import { Plus, Sparkle } from 'phosphor-react-native';
+import { useAnchorStore } from '../store/useAnchorStore';
+import TodayHeaderCard from '../components/TodayHeaderCard';
+import WeeklyCalendar from '../components/WeeklyCalendar';
 import HabitCard from '../components/HabitCard';
-import BottomSheet from '../components/BottomSheet';
-import Button from '../components/Button';
-import { Heading, Subheading, Title, Body, Caption } from '../components/Typography';
-import { Trash2, Flame, Pencil } from 'lucide-react-native';
-import { format } from 'date-fns';
+import TaskCard from '../components/TaskCard';
+import GoalCard from '../components/GoalCard';
+import ItemDetailOverlay from '../components/ItemDetailOverlay';
+import HabitDetailModal from '../components/HabitDetailModal';
+import { Body, Caption } from '../components/Typography';
 
 export default function HomeScreen({ theme }) {
   const insets = useSafeAreaInsets();
-  const userName = useHabitStore((state) => state.userName);
-  const habits = useHabitStore((state) => state.habits);
-  const toggleCompletion = useHabitStore((state) => state.toggleCompletion);
-  const deleteHabit = useHabitStore((state) => state.deleteHabit);
-  const setUserName = useHabitStore((state) => state.setUserName);
-  const openHabitModal = useHabitStore((state) => state.openHabitModal);
-  
-  const [selectedHabitId, setSelectedHabitId] = useState(null);
-  const [isEditingName, setIsEditingName] = useState(false);
-  
-  const dateStr = format(new Date(), 'yyyy-MM-dd');
-  const displayDate = format(new Date(), 'EEEE, MMM d').toUpperCase();
+  const habits = useAnchorStore((state) => state.habits);
+  const tasks = useAnchorStore((state) => state.tasks);
+  const goals = useAnchorStore((state) => state.goals);
+  const toggleCompletion = useAnchorStore((state) => state.toggleCompletion);
+  const deleteHabit = useAnchorStore((state) => state.deleteHabit);
+  const toggleTask = useAnchorStore((state) => state.toggleTask);
+  const deleteTask = useAnchorStore((state) => state.deleteTask);
+  const toggleGoalComplete = useAnchorStore((state) => state.toggleGoalComplete);
+  const toggleGoalMilestone = useAnchorStore((state) => state.toggleGoalMilestone);
+  const deleteGoal = useAnchorStore((state) => state.deleteGoal);
+  const openHabitModal = useAnchorStore((state) => state.openHabitModal);
+  const openTaskModal = useAnchorStore((state) => state.openTaskModal);
+  const openGoalModal = useAnchorStore((state) => state.openGoalModal);
 
-  const handleDelete = () => {
-    if (selectedHabitId) {
-      deleteHabit(selectedHabitId);
-      setSelectedHabitId(null);
+  const [selectedDate, setSelectedDate] = useState(() => new Date());
+  const [selectedItem, setSelectedItem] = useState(null); // { type: 'task'|'habit'|'goal', id }
+  const [statsHabitId, setStatsHabitId] = useState(null);
+
+  const isTodaySelected = isSameDay(selectedDate, new Date());
+  const dateStr = format(selectedDate, 'yyyy-MM-dd');
+  const selectedDayIndex = selectedDate.getDay();
+
+  const todaysHabits = useMemo(
+    () =>
+      habits.filter((h) => {
+        if (!h.frequency || h.frequency.type === 'daily') return true;
+        if (h.frequency.type === 'weekly' && h.frequency.days) {
+          return h.frequency.days.includes(selectedDayIndex);
+        }
+        return true;
+      }),
+    [habits, selectedDayIndex]
+  );
+
+  const todaysTasks = useMemo(
+    () => tasks.filter((t) => t.date === dateStr),
+    [tasks, dateStr]
+  );
+
+  const activeGoals = useMemo(
+    () => goals.filter((g) => !g.completed),
+    [goals]
+  );
+
+  const completedHabits = todaysHabits.filter(
+    (h) => (h.completions[dateStr] || 0) > 0
+  ).length;
+  const completedTasks = todaysTasks.filter((t) => t.completed).length;
+
+  const totalDaily = todaysHabits.length + todaysTasks.length;
+  const completedDaily = completedHabits + completedTasks;
+
+  const durationLabel = useMemo(() => {
+    const totalMins = todaysTasks.reduce((sum, t) => sum + (t.duration || 0), 0);
+    if (totalMins === 0) return null;
+    const doneMins = todaysTasks.reduce(
+      (sum, t) => sum + (t.completed ? t.duration || 0 : 0),
+      0
+    );
+    if (totalMins >= 60) {
+      return `${(doneMins / 60).toFixed(1)}/${(totalMins / 60).toFixed(1)}h`;
     }
-  };
+    return `${doneMins}/${totalMins}m`;
+  }, [todaysTasks]);
 
-  const handleEdit = () => {
-    if (selectedHabitId) {
-      openHabitModal(selectedHabitId);
-      setSelectedHabitId(null);
+  const groupedTasks = useMemo(() => {
+    const hasTimedTask = todaysTasks.some((t) => !!t.time);
+    if (!hasTimedTask) return [{ label: null, items: todaysTasks }];
+    const buckets = { Morning: [], Afternoon: [], Evening: [], Anytime: [] };
+    todaysTasks.forEach((t) => {
+      if (!t.time) {
+        buckets.Anytime.push(t);
+        return;
+      }
+      const hour = parseInt(t.time.split(':')[0], 10);
+      if (Number.isNaN(hour)) {
+        buckets.Anytime.push(t);
+      } else if (hour < 12) {
+        buckets.Morning.push(t);
+      } else if (hour < 17) {
+        buckets.Afternoon.push(t);
+      } else {
+        buckets.Evening.push(t);
+      }
+    });
+    return Object.entries(buckets)
+      .filter(([, items]) => items.length > 0)
+      .map(([label, items]) => ({ label, items }));
+  }, [todaysTasks]);
+
+  const focusNudge = useMemo(() => {
+    if (!isTodaySelected) return null;
+    const streakHabit = todaysHabits.find(
+      (h) => (h.currentStreak || 0) > 0 && (h.completions[dateStr] || 0) === 0
+    );
+    if (streakHabit) {
+      return {
+        type: 'habit',
+        id: streakHabit.id,
+        text: `Keep your ${streakHabit.currentStreak}d streak · ${streakHabit.name}`,
+      };
     }
-  };
-
-  const handleToggle = React.useCallback((id) => {
-    toggleCompletion(id, dateStr);
-  }, [dateStr, toggleCompletion]);
-
-  const handleLongPress = React.useCallback((id) => {
-    setSelectedHabitId(id);
-  }, []);
-
-  const currentDayIndex = new Date().getDay();
-
-  const todaysHabits = habits.filter(h => {
-    if (!h.frequency || h.frequency.type === 'daily') return true;
-    if (h.frequency.type === 'weekly' && h.frequency.days) {
-      return h.frequency.days.includes(currentDayIndex);
+    const goalWithMs = activeGoals.find((g) =>
+      (g.milestones || []).some((m) => !m.completed)
+    );
+    if (goalWithMs) {
+      const nextMs = goalWithMs.milestones.find((m) => !m.completed);
+      return {
+        type: 'goal',
+        id: goalWithMs.id,
+        text: `Next milestone · ${nextMs.title}`,
+      };
     }
-    return true;
-  });
+    return null;
+  }, [isTodaySelected, todaysHabits, activeGoals, dateStr]);
 
-  const completedToday = todaysHabits.filter(h => (h.completions[dateStr] || 0) > 0).length;
-  const totalStreak = habits.reduce((acc, h) => acc + (h.currentStreak || 0), 0);
+  const activeDetail = useMemo(() => {
+    if (!selectedItem) return null;
+    if (selectedItem.type === 'task') {
+      const item = tasks.find((t) => t.id === selectedItem.id);
+      if (!item) return null;
+      const linkedGoal = item.goalId ? goals.find((g) => g.id === item.goalId) : null;
+      return {
+        type: 'task',
+        item,
+        isCompleted: !!item.completed,
+        badgeLabel: 'Inbox',
+        linkedGoal,
+      };
+    }
+    if (selectedItem.type === 'habit') {
+      const item = habits.find((h) => h.id === selectedItem.id);
+      if (!item) return null;
+      return {
+        type: 'habit',
+        item,
+        isCompleted: (item.completions[dateStr] || 0) > 0,
+        badgeLabel: item.goalType === 'break' ? 'Break habit' : 'Daily habit',
+        linkedGoal: null,
+      };
+    }
+    if (selectedItem.type === 'goal') {
+      const item = goals.find((g) => g.id === selectedItem.id);
+      if (!item) return null;
+      return {
+        type: 'goal',
+        item,
+        isCompleted: !!item.completed,
+        badgeLabel: item.category || 'Goal',
+        linkedGoal: null,
+      };
+    }
+    return null;
+  }, [selectedItem, tasks, habits, goals, dateStr]);
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background, paddingTop: Math.max(insets.top, 20) }]}>
-      <View style={styles.header}>
-        <View style={styles.titleRow}>
-          <Heading color={theme.text} style={{ marginRight: 8 }}>Morning,</Heading>
-          {isEditingName ? (
-            <TextInput
-              style={[styles.nameInput, { color: theme.text, borderBottomColor: theme.border, fontSize: 28, fontWeight: '900', letterSpacing: -1 }]}
-              value={userName ? userName.trim().split(' ')[0] : 'User'}
-              onChangeText={setUserName}
-              autoFocus
-              onBlur={() => {
-                if (!userName || !userName.trim()) setUserName('Guest');
-                setIsEditingName(false);
-              }}
-              onSubmitEditing={() => {
-                if (!userName || !userName.trim()) setUserName('Guest');
-                setIsEditingName(false);
-              }}
-              returnKeyType="done"
-            />
+    <View style={[styles.container, { backgroundColor: 'transparent' }]}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.scrollBody,
+          { paddingBottom: Math.max(insets.bottom, 16) + 96 },
+        ]}
+      >
+        {/* Top Today Card */}
+        <TodayHeaderCard
+          title={isTodaySelected ? '/today' : `/${format(selectedDate, 'EEE').toLowerCase()}`}
+          subtitle={format(selectedDate, 'EEEE, d MMM')}
+          completedCount={completedDaily}
+          totalCount={totalDaily}
+          durationLabel={durationLabel}
+          onPress={() => setSelectedDate(new Date())}
+          theme={theme}
+        />
+
+        {/* Interactive Weekly Calendar Strip */}
+        <WeeklyCalendar
+          selectedDate={selectedDate}
+          onSelectDate={setSelectedDate}
+          theme={theme}
+        />
+
+        {/* Smart Focus Nudge */}
+        {focusNudge ? (
+          <TouchableOpacity
+            style={[
+              styles.nudgeCard,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+            onPress={() => setSelectedItem({ type: focusNudge.type, id: focusNudge.id })}
+            activeOpacity={0.75}
+          >
+            <View style={[styles.nudgeIcon, { backgroundColor: theme.accentSoft }]}>
+              <Sparkle size={14} color={theme.primary} weight="fill" />
+            </View>
+            <Body color={theme.text} style={styles.nudgeText} numberOfLines={1}>
+              {focusNudge.text}
+            </Body>
+          </TouchableOpacity>
+        ) : null}
+
+        {/* Tasks Section */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Body color={theme.text} style={styles.sectionTitle}>
+              <Text style={{ color: theme.primary }}>/</Text>tasks-{completedTasks}/{todaysTasks.length}
+            </Body>
+            <TouchableOpacity
+              onPress={() => openTaskModal(null, dateStr)}
+              style={[
+                styles.miniAddBtn,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+              activeOpacity={0.7}
+              accessibilityLabel="Add task"
+            >
+              <Plus size={14} color={theme.text} weight="bold" />
+            </TouchableOpacity>
+          </View>
+
+          {todaysTasks.length > 0 ? (
+            groupedTasks.map((group) => (
+              <View key={group.label || 'all'} style={styles.taskGroup}>
+                {group.label ? (
+                  <Caption color={theme.textSecondary} style={styles.groupLabel}>
+                    {group.label}
+                  </Caption>
+                ) : null}
+                {group.items.map((task) => {
+                  const linkedGoal = task.goalId
+                    ? goals.find((g) => g.id === task.goalId)
+                    : null;
+                  return (
+                    <TaskCard
+                      key={task.id}
+                      task={task}
+                      goalTitle={linkedGoal?.title}
+                      theme={theme}
+                      onToggle={toggleTask}
+                      onPressBody={(id) => setSelectedItem({ type: 'task', id })}
+                      onLongPress={(id) => setSelectedItem({ type: 'task', id })}
+                    />
+                  );
+                })}
+              </View>
+            ))
           ) : (
-            <TouchableOpacity style={styles.nameWrap} onPress={() => setIsEditingName(true)}>
-              <Heading color={theme.text}>{userName ? userName.trim().split(' ')[0] : 'User'}.</Heading>
+            <TouchableOpacity
+              onPress={() => openTaskModal(null, dateStr)}
+              style={[
+                styles.emptyCard,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+              activeOpacity={0.7}
+            >
+              <Body color={theme.textSecondary} style={styles.emptyText}>
+                No tasks for today. Tap + to add one.
+              </Body>
             </TouchableOpacity>
           )}
         </View>
-        <View style={[styles.growthChip, { backgroundColor: theme.card }]}>
-          <Caption color={theme.textSecondary} style={{ marginBottom: 12 }}>TOTAL STREAK • FIRE</Caption>
-          <View style={styles.streakBadge}>
-            <Heading color="#F3EFE9" style={{ fontSize: 56, letterSpacing: -2 }}>{totalStreak}</Heading>
-            <Flame color={theme.accent || theme.danger} size={36} fill={theme.accent || theme.danger} strokeWidth={0} />
-          </View>
-        </View>
-      </View>
-      
-      <View style={styles.listHeader}>
-        <Title color={theme.text}>Habits</Title>
-        {todaysHabits.length > 0 && (
-          <Body color={theme.textSecondary}>
-            {completedToday}/{todaysHabits.length}
-          </Body>
-        )}
-      </View>
 
-      <FlatList
-        data={todaysHabits}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
-        renderItem={({ item }) => (
-          <HabitCard 
-            habit={item} 
-            theme={theme} 
-            dateStr={dateStr}
-            onToggle={handleToggle}
-            onLongPress={handleLongPress}
-          />
-        )}
-        ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <Title color={theme.text} style={{ marginBottom: 12 }}>Nothing here.</Title>
-            <Body color={theme.textSecondary} style={{ textAlign: 'center' }}>
-              No habits defined yet. Start small.
+        {/* Habits Section */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Body color={theme.text} style={styles.sectionTitle}>
+              <Text style={{ color: theme.primary }}>/</Text>habits-{completedHabits}/{todaysHabits.length}
             </Body>
+            <TouchableOpacity
+              onPress={() => openHabitModal()}
+              style={[
+                styles.miniAddBtn,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+              activeOpacity={0.7}
+              accessibilityLabel="Add habit"
+            >
+              <Plus size={14} color={theme.text} weight="bold" />
+            </TouchableOpacity>
           </View>
-        }
+
+          {todaysHabits.length > 0 ? (
+            todaysHabits.map((habit) => (
+              <HabitCard
+                key={habit.id}
+                habit={habit}
+                theme={theme}
+                dateStr={dateStr}
+                onToggle={(id) => toggleCompletion(id, dateStr)}
+                onPressBody={(id) => setSelectedItem({ type: 'habit', id })}
+                onLongPress={(id) => setSelectedItem({ type: 'habit', id })}
+              />
+            ))
+          ) : (
+            <TouchableOpacity
+              onPress={() => openHabitModal()}
+              style={[
+                styles.emptyCard,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+              activeOpacity={0.7}
+            >
+              <Body color={theme.textSecondary} style={styles.emptyText}>
+                No habits scheduled today. Tap + to add one.
+              </Body>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Active Goals Section */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Body color={theme.text} style={styles.sectionTitle}>
+              <Text style={{ color: theme.primary }}>/</Text>goals-{activeGoals.length}
+            </Body>
+            <TouchableOpacity
+              onPress={() => openGoalModal()}
+              style={[
+                styles.miniAddBtn,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+              activeOpacity={0.7}
+              accessibilityLabel="Add goal"
+            >
+              <Plus size={14} color={theme.text} weight="bold" />
+            </TouchableOpacity>
+          </View>
+
+          {activeGoals.length > 0 ? (
+            activeGoals.map((goal) => (
+              <GoalCard
+                key={goal.id}
+                goal={goal}
+                linkedTasksCount={tasks.filter((t) => t.goalId === goal.id).length}
+                theme={theme}
+                onToggleComplete={toggleGoalComplete}
+                onPressBody={(id) => setSelectedItem({ type: 'goal', id })}
+              />
+            ))
+          ) : (
+            <TouchableOpacity
+              onPress={() => openGoalModal()}
+              style={[
+                styles.emptyCard,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+              activeOpacity={0.7}
+            >
+              <Body color={theme.textSecondary} style={styles.emptyText}>
+                No active goals. Tap + to set a goal.
+              </Body>
+            </TouchableOpacity>
+          )}
+        </View>
+      </ScrollView>
+
+      <ItemDetailOverlay
+        visible={!!activeDetail}
+        onClose={() => setSelectedItem(null)}
+        item={activeDetail?.item}
+        type={activeDetail?.type}
+        isCompleted={!!activeDetail?.isCompleted}
+        badgeLabel={activeDetail?.badgeLabel}
+        linkedGoal={activeDetail?.linkedGoal}
+        onToggleDone={() => {
+          if (!activeDetail) return;
+          if (activeDetail.type === 'task') toggleTask(activeDetail.item.id);
+          if (activeDetail.type === 'habit')
+            toggleCompletion(activeDetail.item.id, dateStr);
+          if (activeDetail.type === 'goal') toggleGoalComplete(activeDetail.item.id);
+        }}
+        onEdit={() => {
+          if (!activeDetail) return;
+          if (activeDetail.type === 'task')
+            openTaskModal(activeDetail.item.id, activeDetail.item.date);
+          if (activeDetail.type === 'habit') openHabitModal(activeDetail.item.id);
+          if (activeDetail.type === 'goal') openGoalModal(activeDetail.item.id);
+        }}
+        onDelete={() => {
+          if (!activeDetail) return;
+          if (activeDetail.type === 'task') deleteTask(activeDetail.item.id);
+          if (activeDetail.type === 'habit') deleteHabit(activeDetail.item.id);
+          if (activeDetail.type === 'goal') deleteGoal(activeDetail.item.id);
+        }}
+        onToggleMilestone={toggleGoalMilestone}
+        onAddGoalTask={(gId) => openTaskModal(null, dateStr, gId)}
+        onViewHabitStats={(id) => setStatsHabitId(id)}
+        theme={theme}
       />
 
-      <BottomSheet 
-        visible={!!selectedHabitId} 
-        onClose={() => setSelectedHabitId(null)} 
+      <HabitDetailModal
+        visible={!!statsHabitId}
+        onClose={() => setStatsHabitId(null)}
+        habitId={statsHabitId}
         theme={theme}
-      >
-        <Title color={theme.text} style={{ marginBottom: 20 }}>Habit Options</Title>
-        
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Button 
-            title="Edit" 
-            onPress={handleEdit} 
-            theme={theme} 
-            variant="outline" 
-            style={{ flex: 1 }}
-          />
-          <Button 
-            title="Delete" 
-            onPress={handleDelete} 
-            theme={theme} 
-            variant="danger" 
-            style={{ flex: 1 }}
-          />
-        </View>
-      </BottomSheet>
+      />
     </View>
   );
 }
@@ -159,52 +419,77 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    paddingHorizontal: 24,
-    paddingTop: 10,
-    paddingBottom: 24,
+  scrollBody: {
+    paddingHorizontal: 20,
+    paddingTop: 6,
   },
-  titleRow: {
+  section: {
+    marginBottom: 20,
+  },
+  nudgeCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 32,
-    flexWrap: 'wrap',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    marginBottom: 18,
   },
-  nameInput: {
-    borderBottomWidth: 1,
-    padding: 0,
-    minWidth: 150,
-  },
-  nameWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  growthChip: {
-    paddingVertical: 24,
-    paddingHorizontal: 24,
-    borderRadius: 16,
-    width: '100%',
-  },
-  streakBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  listHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    marginBottom: 16,
-  },
-  listContent: {
-    paddingHorizontal: 24,
-    paddingBottom: 40,
-  },
-  emptyState: {
+  nudgeIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 40,
-    marginTop: 40,
-  }
+  },
+  nudgeText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '600',
+  },
+  taskGroup: {
+    marginBottom: 4,
+  },
+  groupLabel: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '600',
+    marginBottom: 6,
+    marginTop: 4,
+    paddingHorizontal: 2,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 2,
+    marginBottom: 10,
+  },
+  sectionTitle: {
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: '600',
+    letterSpacing: -0.3,
+    fontVariant: ['tabular-nums'],
+  },
+  miniAddBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyCard: {
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 18,
+    paddingHorizontal: 16,
+  },
+  emptyText: {
+    fontSize: 14,
+    lineHeight: 19,
+  },
 });

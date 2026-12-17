@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
-import { View, StyleSheet, Animated } from 'react-native';
+import { View, StyleSheet, Animated, Platform } from 'react-native';
 import { Heading, Caption } from '../components/Typography';
+import AtmosphericGradient from '../components/AtmosphericGradient';
 
 export default function SplashScreen({ theme }) {
   const opacity = React.useRef(new Animated.Value(0)).current;
@@ -11,12 +12,12 @@ export default function SplashScreen({ theme }) {
         Animated.timing(opacity, {
           toValue: 1,
           duration: 1000,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(opacity, {
           toValue: 0.3,
           duration: 1000,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         })
       ])
     ).start();
@@ -24,9 +25,10 @@ export default function SplashScreen({ theme }) {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <AtmosphericGradient theme={theme} height={280} />
       <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-        <Heading color={theme.text} style={styles.title}>ZenHabit</Heading>
-        <Heading color={theme.accent} style={styles.title}>.</Heading>
+        <Heading color={theme.primary} style={styles.title}>/</Heading>
+        <Heading color={theme.text} style={styles.title}>anchor</Heading>
       </View>
       
       <Animated.View style={{ opacity, marginTop: 40 }}>
@@ -43,6 +45,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    fontSize: 48,
+    fontSize: 44,
+    lineHeight: 50,
+    letterSpacing: -0.88,
   }
 });

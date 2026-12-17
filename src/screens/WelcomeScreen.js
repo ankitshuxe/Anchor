@@ -1,27 +1,36 @@
 import React, { useRef, useState } from 'react';
-import { View, StyleSheet, ScrollView, Dimensions, Animated } from 'react-native';
+import { View, StyleSheet, Dimensions, Animated, TouchableOpacity, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Button from '../components/Button';
+import AtmosphericGradient from '../components/AtmosphericGradient';
+import {
+  AwarenessIllustration,
+  ClarityIllustration,
+  ActionIllustration,
+} from '../components/Illustrations';
 import { Heading, Caption, Body } from '../components/Typography';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const SLIDES = [
   {
-    subtitle: "AWARENESS",
-    title: "Track without pressure",
-    description: "Build a life you love, one step at a time. No guilt, just progress.",
+    subtitle: "TASKS",
+    title: "/own your day",
+    description: "Plan what matters today. Add due times, set importance levels, and clear your list one step at a time.",
+    Illustration: ClarityIllustration,
   },
   {
-    subtitle: "CLARITY",
-    title: "Space for your mind",
-    description: "Designed beautifully. Because your goals deserve a premium home.",
+    subtitle: "HABITS",
+    title: "/shape your routine",
+    description: "Build habits that stick—or break the ones holding you back. Track streaks without the guilt.",
+    Illustration: AwarenessIllustration,
   },
   {
-    subtitle: "ACTION",
-    title: "Small steps, big change",
-    description: "Ready to take control? Start tracking the things that truly matter to you today.",
-  }
+    subtitle: "GOALS",
+    title: "/reach what matters",
+    description: "Turn big ambitions into clear milestones. Link daily habits and tasks to see steady progress.",
+    Illustration: ActionIllustration,
+  },
 ];
 
 export default function WelcomeScreen({ theme, onStart }) {
@@ -43,6 +52,14 @@ export default function WelcomeScreen({ theme, onStart }) {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <AtmosphericGradient theme={theme} height={260} />
+      <View style={styles.topBar}>
+        <TouchableOpacity onPress={onStart} activeOpacity={0.7} style={styles.skipBtn}>
+          <Caption color={theme.textSecondary} style={styles.skipText}>
+            Skip
+          </Caption>
+        </TouchableOpacity>
+      </View>
       <Animated.ScrollView
         ref={scrollViewRef}
         horizontal
@@ -54,20 +71,52 @@ export default function WelcomeScreen({ theme, onStart }) {
         style={styles.scrollView}
       >
         {SLIDES.map((slide, index) => {
+          const Illustration = slide.Illustration;
+          const inputRange = [
+            (index - 1) * SCREEN_WIDTH,
+            index * SCREEN_WIDTH,
+            (index + 1) * SCREEN_WIDTH,
+          ];
+          const heroScale = scrollX.interpolate({
+            inputRange,
+            outputRange: [0.88, 1, 0.88],
+            extrapolate: 'clamp',
+          });
+          const heroOpacity = scrollX.interpolate({
+            inputRange,
+            outputRange: [0.35, 1, 0.35],
+            extrapolate: 'clamp',
+          });
+          const heroTranslateY = scrollX.interpolate({
+            inputRange,
+            outputRange: [16, 0, 16],
+            extrapolate: 'clamp',
+          });
           return (
             <View key={index} style={[styles.slide, { width: SCREEN_WIDTH }]}>
               <View style={styles.imageContainer}>
-                {/* Place your illustrations here */}
+                <Animated.View
+                  style={{
+                    opacity: heroOpacity,
+                    transform: [{ scale: heroScale }, { translateY: heroTranslateY }],
+                  }}
+                >
+                  <Illustration theme={theme} width={260} height={215} />
+                </Animated.View>
               </View>
               <View style={styles.textContainer}>
-                <Caption color={theme.accent} style={styles.subtitle}>{slide.subtitle}</Caption>
-              <Heading color={theme.text} style={styles.title}>
-                {slide.title}
-                <Heading color={theme.accent} style={styles.title}>.</Heading>
-              </Heading>
-              <Body color={theme.textSecondary} style={styles.description}>{slide.description}</Body>
+                <Caption color={theme.textSecondary} style={styles.subtitle}>
+                  {slide.subtitle}
+                </Caption>
+                <Heading color={theme.text} style={styles.title}>
+                  <Text style={{ color: theme.primary }}>/</Text>
+                  {slide.title.slice(1)}
+                </Heading>
+                <Body color={theme.textSecondary} style={styles.description}>
+                  {slide.description}
+                </Body>
+              </View>
             </View>
-          </View>
           );
         })}
       </Animated.ScrollView>
@@ -80,9 +129,9 @@ export default function WelcomeScreen({ theme, onStart }) {
               outputRange: [0.3, 1, 0.3],
               extrapolate: 'clamp',
             });
-            const scale = scrollX.interpolate({
+            const width = scrollX.interpolate({
               inputRange: [(i - 1) * SCREEN_WIDTH, i * SCREEN_WIDTH, (i + 1) * SCREEN_WIDTH],
-              outputRange: [0.8, 1.2, 0.8],
+              outputRange: [8, 24, 8],
               extrapolate: 'clamp',
             });
             return (
@@ -90,7 +139,7 @@ export default function WelcomeScreen({ theme, onStart }) {
                 key={i}
                 style={[
                   styles.dot,
-                  { backgroundColor: theme.accent, opacity, transform: [{ scale }] }
+                  { backgroundColor: theme.primary, opacity, width }
                 ]}
               />
             );
@@ -110,7 +159,9 @@ export default function WelcomeScreen({ theme, onStart }) {
             }
           }} 
           theme={theme} 
-          variant={currentIndex === SLIDES.length - 1 ? "accent" : "primary"}
+          size="lg"
+          pill
+          variant="primary"
         />
       </View>
     </SafeAreaView>
@@ -119,14 +170,28 @@ export default function WelcomeScreen({ theme, onStart }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    paddingHorizontal: 24,
+    paddingTop: 8,
+  },
+  skipBtn: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  skipText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
   scrollView: { flex: 1 },
-  slide: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 30, paddingBottom: 60 },
-  imageContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', marginTop: 20 },
-  textContainer: { gap: 16, height: 210 },
-  subtitle: { marginBottom: 4, letterSpacing: 2 },
-  title: { fontSize: 44, lineHeight: 54 },
-  description: { fontSize: 18, lineHeight: 26, marginTop: 8 },
-  footer: { paddingHorizontal: 24, paddingBottom: 40 },
-  pagination: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginBottom: 32 },
+  slide: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 28, paddingBottom: 36 },
+  imageContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  textContainer: { gap: 10, minHeight: 165 },
+  subtitle: { fontSize: 11, fontWeight: '700', letterSpacing: 1.6 },
+  title: { fontSize: 32, lineHeight: 38, fontWeight: '700', letterSpacing: -0.64 },
+  description: { fontSize: 16, lineHeight: 24, marginTop: 2 },
+  footer: { paddingHorizontal: 24, paddingBottom: 36 },
+  pagination: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginBottom: 24 },
   dot: { width: 8, height: 8, borderRadius: 4 }
 });

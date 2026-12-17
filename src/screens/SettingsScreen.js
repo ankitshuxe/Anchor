@@ -1,25 +1,26 @@
 import React from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, Platform, StatusBar as RNStatusBar } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Share, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHabitStore } from '../store/useHabitStore';
-import { Heading, Title, Body, Caption } from '../components/Typography';
+import { useAnchorStore } from '../store/useAnchorStore';
+import TodayHeaderCard from '../components/TodayHeaderCard';
+import SegmentedControl from '../components/SegmentedControl';
+import { Title, Body, Caption } from '../components/Typography';
 import { supabase } from '../lib/supabase';
-import { User, Cloud, CloudOff } from 'lucide-react-native';
 
 export default function SettingsScreen({ theme }) {
   const insets = useSafeAreaInsets();
-  const clearAllData = useHabitStore((state) => state.clearAllData);
-  const deleteUserAccount = useHabitStore((state) => state.deleteUserAccount);
-  const isLoggedIn = useHabitStore((state) => state.isLoggedIn);
-  const userName = useHabitStore((state) => state.userName);
-  const themePreference = useHabitStore((state) => state.themePreference);
-  const setThemePreference = useHabitStore((state) => state.setThemePreference);
-  const setLoggedIn = useHabitStore((state) => state.setLoggedIn);
-  const logout = useHabitStore((state) => state.logout);
-  const showPopup = useHabitStore((state) => state.showPopup);
+  const clearAllData = useAnchorStore((state) => state.clearAllData);
+  const deleteUserAccount = useAnchorStore((state) => state.deleteUserAccount);
+  const isLoggedIn = useAnchorStore((state) => state.isLoggedIn);
+  const userName = useAnchorStore((state) => state.userName);
+  const themePreference = useAnchorStore((state) => state.themePreference);
+  const setThemePreference = useAnchorStore((state) => state.setThemePreference);
+  const logout = useAnchorStore((state) => state.logout);
+  const showPopup = useAnchorStore((state) => state.showPopup);
 
   const isRealUser = isLoggedIn && userName !== 'Guest';
-  
+  const firstName = userName ? userName.trim().split(' ')[0] : 'User';
+
   const [email, setEmail] = React.useState('');
   const [isSyncing, setIsSyncing] = React.useState(false);
 
@@ -28,7 +29,7 @@ export default function SettingsScreen({ theme }) {
       supabase.auth.getUser().then(({ data: { user } }) => {
         if (user) setEmail(user.email);
       });
-      
+
       const interval = setInterval(() => {
         setIsSyncing(true);
         setTimeout(() => setIsSyncing(false), 1500);
@@ -39,139 +40,238 @@ export default function SettingsScreen({ theme }) {
 
   const handleDeleteData = () => {
     showPopup(
-      isRealUser ? "Delete Account" : "Delete All Data",
-      isRealUser ? "Are you sure you want to delete your account and all history? This cannot be undone." : "Are you sure you want to erase all your habits and history? This cannot be undone.",
+      isRealUser ? 'Delete Account' : 'Delete All Data',
+      isRealUser
+        ? 'Are you sure you want to delete your account and all history? This cannot be undone.'
+        : 'Are you sure you want to erase all your habits, tasks, and history? This cannot be undone.',
       [
-        { text: "Cancel", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: isRealUser ? deleteUserAccount : clearAllData }
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: isRealUser ? deleteUserAccount : clearAllData,
+        },
       ]
     );
   };
 
-  const handleExport = () => {
-    showPopup("Export Data", "Your data has been exported to your device.");
+  const handleExport = async () => {
+    const { habits, tasks, goals } = useAnchorStore.getState();
+    const payload = JSON.stringify(
+      {
+        exportedAt: new Date().toISOString(),
+        app: 'Anchor',
+        habits,
+        tasks,
+        goals,
+      },
+      null,
+      2
+    );
+
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      try {
+        const blob = new Blob([payload], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `anchor-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showPopup('Export Data', 'Your Anchor backup JSON has been downloaded.');
+        return;
+      } catch (e) {
+        // Fallback to popup
+      }
+    } else {
+      try {
+        await Share.share({
+          title: 'Anchor Backup',
+          message: payload,
+        });
+        return;
+      } catch (e) {
+        // User cancelled or share failed
+      }
+    }
+    showPopup('Export Data', 'Could not export data right now.');
   };
 
+  const themeOptions = [
+    { key: 'system', label: 'System' },
+    { key: 'light', label: 'Light' },
+    { key: 'dark', label: 'Dark' },
+  ];
+
   return (
-    <View style={[styles.container, { backgroundColor: theme.background, paddingTop: Math.max(insets.top, 20) }]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Heading color={theme.text} style={{ marginBottom: 24, marginTop: 10 }}>Settings</Heading>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: 'transparent' },
+      ]}
+    >
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: Math.max(insets.bottom, 16) + 96 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <TodayHeaderCard
+          title="/settings"
+          subtitle="Account, appearance & data"
+          showStatusPill={false}
+          theme={theme}
+        />
 
-        <Title color={theme.text} style={{ marginBottom: 12 }}>Profile</Title>
-        <View style={[styles.profileCard, { backgroundColor: theme.card, borderColor: theme.card, borderWidth: 1 }]}>
-          <View style={styles.textWrap}>
-            <Title color="#F3EFE9" style={{ fontSize: 18, marginBottom: 4 }}>{userName ? userName.trim().split(' ')[0] : 'User'}</Title>
-            <Body color="#F3EFE9" style={{ opacity: 0.8 }}>{isRealUser ? email : 'Local Guest Account'}</Body>
-          </View>
-          <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-            {!isRealUser ? (
-              <CloudOff size={24} color="#F3EFE9" opacity={0.6} />
-            ) : isSyncing ? (
-              <Cloud size={24} color="#F3EFE9" />
-            ) : (
-              <Cloud size={24} color={theme.accent} />
-            )}
-            <Caption style={{ color: !isRealUser ? '#F3EFE9' : (isSyncing ? '#F3EFE9' : theme.accent), opacity: !isRealUser ? 0.6 : 1, marginTop: 4, fontWeight: 'bold' }}>
-              {!isRealUser ? 'Not Synced' : (isSyncing ? 'Syncing...' : 'Synced')}
-            </Caption>
+        {/* Profile Card */}
+        <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <View style={styles.profileRow}>
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              <Title color={theme.text} style={{ marginBottom: 4 }}>
+                {firstName}
+              </Title>
+              <Body color={theme.textSecondary} numberOfLines={1}>
+                {isRealUser ? email || 'Cloud Account' : 'Local Guest Account'}
+              </Body>
+            </View>
+
+            <View style={[styles.statusBadge, { backgroundColor: theme.surfaceMuted }]}>
+              <Caption style={{ color: theme.textSecondary, fontSize: 11 }}>
+                {!isRealUser ? 'LOCAL' : isSyncing ? 'SYNCING' : 'SYNCED'}
+              </Caption>
+            </View>
           </View>
         </View>
 
-        <Title color={theme.text} style={{ marginBottom: 12 }}>Appearance</Title>
-        <View style={[styles.row, { borderBottomColor: theme.border, borderBottomWidth: 1, flexDirection: 'column', alignItems: 'stretch' }]}>
-          <View style={[styles.textWrap, { marginBottom: 16 }]}>
-            <Title color={theme.text} style={{ fontSize: 16, marginBottom: 4 }}>Theme</Title>
-            <Body color={theme.textSecondary}>Choose your preferred app appearance.</Body>
-          </View>
-          <View style={[styles.segmentContainer, { borderColor: theme.border }]}>
-            {['system', 'light', 'dark'].map((mode, index) => (
-              <TouchableOpacity 
-                key={mode}
-                style={[
-                  styles.segmentButton, 
-                  themePreference === mode && { backgroundColor: theme.primary },
-                  { borderColor: theme.border },
-                  index === 2 && { borderRightWidth: 0 } // remove right border on last item
-                ]}
-                onPress={() => setThemePreference(mode)}
-              >
-                <Title style={[
-                  styles.segmentText,
-                  { color: themePreference === mode ? theme.primaryText : theme.text }
-                ]}>
-                  {mode.charAt(0).toUpperCase() + mode.slice(1)}
-                </Title>
-              </TouchableOpacity>
-            ))}
-          </View>
+        {/* Appearance Card */}
+        <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <Caption color={theme.textSecondary} style={styles.sectionLabel}>
+            APPEARANCE
+          </Caption>
+          <Body color={theme.textSecondary} style={{ marginBottom: 12 }}>
+            Choose your workspace theme.
+          </Body>
+          <SegmentedControl
+            options={themeOptions}
+            selected={themePreference}
+            onSelect={setThemePreference}
+            theme={theme}
+            style={{ marginBottom: 0 }}
+          />
         </View>
 
-        <Title color={theme.text} style={{ marginTop: 32, marginBottom: 12 }}>Manage Data</Title>
-        <TouchableOpacity style={[styles.row, { borderBottomColor: theme.border }]} onPress={handleExport}>
-          <View style={styles.textWrap}>
-            <Title color={theme.text} style={{ fontSize: 16, marginBottom: 4 }}>Export Data</Title>
-            <Body color={theme.textSecondary}>Download habit history.</Body>
-          </View>
-        </TouchableOpacity>
-        <TouchableOpacity style={[styles.row, { borderBottomColor: theme.border, borderBottomWidth: 1 }]} onPress={handleDeleteData}>
-          <View style={styles.textWrap}>
-            <Title color={theme.danger} style={{ fontSize: 16, marginBottom: 4 }}>
-              {isRealUser ? "Delete Account & Data" : "Delete All Data"}
-            </Title>
-            <Body color={theme.textSecondary}>
-              {isRealUser ? "Erase account and device data." : "Erase all from device."}
-            </Body>
-          </View>
-        </TouchableOpacity>
+        {/* Data & Account Card */}
+        <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <Caption color={theme.textSecondary} style={styles.sectionLabel}>
+            DATA & ACCOUNT
+          </Caption>
+          <TouchableOpacity
+            style={[styles.row, { borderBottomColor: theme.border, borderBottomWidth: 1 }]}
+            onPress={handleExport}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Export Data"
+          >
+            <View style={styles.textWrap}>
+              <Title color={theme.text} style={{ marginBottom: 2 }}>
+                Export Data
+              </Title>
+              <Body color={theme.textSecondary}>
+                Download your habit, task & goal history
+              </Body>
+            </View>
+          </TouchableOpacity>
 
-        <Title color={theme.text} style={{ marginTop: 32, marginBottom: 12 }}>Account</Title>
-        <TouchableOpacity 
-          style={[styles.row, { borderBottomWidth: 1, borderBottomColor: theme.border }]} 
-          onPress={() => {
-            showPopup(
-              "Log Out",
-              "Are you sure you want to log out of your account?",
-              [
-                { text: "Cancel", style: "cancel" },
-                { text: "Log Out", style: "destructive", onPress: logout }
-              ]
-            );
-          }}
-        >
-          <View style={styles.textWrap}>
-            <Title color={theme.danger} style={{ fontSize: 16, marginBottom: 4 }}>Log Out</Title>
-            <Body color={theme.textSecondary}>Sign out of your account.</Body>
-          </View>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.row, { borderBottomColor: theme.border, borderBottomWidth: 1 }]}
+            onPress={handleDeleteData}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={isRealUser ? 'Delete Account & Data' : 'Delete All Data'}
+          >
+            <View style={styles.textWrap}>
+              <Title color={theme.danger} style={{ marginBottom: 2 }}>
+                {isRealUser ? 'Delete Account & Data' : 'Delete All Data'}
+              </Title>
+              <Body color={theme.textSecondary}>
+                {isRealUser ? 'Erase account and device data' : 'Erase all from device'}
+              </Body>
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.row}
+            onPress={() => {
+              showPopup(
+                'Log Out',
+                'Are you sure you want to log out of your account?',
+                [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Log Out', style: 'destructive', onPress: logout },
+                ]
+              );
+            }}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Log Out"
+          >
+            <View style={styles.textWrap}>
+              <Title color={theme.danger} style={{ marginBottom: 2 }}>
+                Log Out
+              </Title>
+              <Body color={theme.textSecondary}>
+                Sign out of your account
+              </Body>
+            </View>
+          </TouchableOpacity>
+        </View>
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1,
-    paddingTop: Platform.OS === 'android' ? RNStatusBar.currentHeight : 50,
+  container: { flex: 1 },
+  content: { paddingHorizontal: 20, paddingTop: 6 },
+  card: {
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 18,
+    marginBottom: 14,
   },
-  content: { padding: 24, paddingBottom: 100 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 16, borderBottomWidth: 1 },
-  textWrap: { flex: 1, paddingRight: 10 },
-  segmentContainer: { flexDirection: 'row', borderRadius: 8, borderWidth: 1, overflow: 'hidden' },
-  segmentButton: { flex: 1, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', borderRightWidth: 1 },
-  segmentText: { fontSize: 14, fontWeight: '700' },
-  profileCard: {
+  profileRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 20,
-    borderRadius: 16,
-    borderWidth: 1,
-    marginBottom: 32,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    elevation: 2,
+  },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  sectionLabel: {
+    fontSize: 12,
+    letterSpacing: 0.4,
+    marginBottom: 8,
+  },
+  segmentWrap: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    padding: 4,
+    gap: 3,
+  },
+  segmentBtn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    borderRadius: 9,
+  },
+  row: {
+    paddingVertical: 14,
+  },
+  textWrap: {
+    flex: 1,
   },
 });
-

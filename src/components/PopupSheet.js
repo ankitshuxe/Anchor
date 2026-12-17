@@ -2,12 +2,12 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import BottomSheet from './BottomSheet';
 import Button from './Button';
-import { useHabitStore } from '../store/useHabitStore';
+import { useAnchorStore } from '../store/useAnchorStore';
 import { Title, Body } from './Typography';
 
 export default function PopupSheet({ theme }) {
-  const popup = useHabitStore((state) => state.popup);
-  const hidePopup = useHabitStore((state) => state.hidePopup);
+  const popup = useAnchorStore((state) => state.popup);
+  const hidePopup = useAnchorStore((state) => state.hidePopup);
 
   if (!popup) return null;
 
@@ -31,7 +31,7 @@ export default function PopupSheet({ theme }) {
                 hidePopup();
                 if (action.onPress) action.onPress();
               }}
-              variant={action.style === 'destructive' ? 'danger' : action.style === 'cancel' ? 'outline' : 'primary'}
+              variant={action.style === 'destructive' ? 'danger' : action.style === 'cancel' ? 'surface' : 'primary'}
               theme={theme}
               style={{ flex: 1 }}
             />
@@ -52,15 +52,21 @@ export default function PopupSheet({ theme }) {
 
 const styles = StyleSheet.create({
   title: {
-    marginBottom: 12,
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: '700',
+    letterSpacing: -0.4,
+    marginBottom: 10,
   },
   message: {
-    marginBottom: 28,
+    fontSize: 15,
+    lineHeight: 22,
+    marginBottom: 26,
   },
   actions: {
     flexDirection: 'row',
     gap: 12,
     marginTop: 8,
-    marginBottom: 20
+    marginBottom: 16
   }
 });

@@ -3,21 +3,36 @@ import { StatusBar } from 'expo-status-bar';
 import { useColorScheme, View, DeviceEventEmitter, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { format } from 'date-fns';
+import { CheckCircle, Repeat, Target } from 'phosphor-react-native';
+import { FadeSlideIn } from './src/theme/motion';
 import HomeScreen from './src/screens/HomeScreen';
+import TasksScreen from './src/screens/TasksScreen';
+import HabitsScreen from './src/screens/HabitsScreen';
+import GoalsScreen from './src/screens/GoalsScreen';
 import StatsScreen from './src/screens/StatsScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import WelcomeScreen from './src/screens/WelcomeScreen';
 import SplashScreen from './src/screens/SplashScreen';
+import TopNavBar from './src/components/TopNavBar';
+import AtmosphericGradient from './src/components/AtmosphericGradient';
 import BottomTabBar from './src/components/BottomTabBar';
+import BottomSheet from './src/components/BottomSheet';
+import { Title, Body } from './src/components/Typography';
 import AddHabitModal from './src/components/AddHabitModal';
+import AddTaskModal from './src/components/AddTaskModal';
+import AddGoalModal from './src/components/AddGoalModal';
 import PopupSheet from './src/components/PopupSheet';
+import CelebrationModal from './src/components/CelebrationModal';
+import ShareInsightModal from './src/components/ShareInsightModal';
+import { TouchableOpacity, StyleSheet } from 'react-native';
 import LoginScreen from './src/screens/LoginScreen';
 import { colors } from './src/theme/colors';
-import { useHabitStore } from './src/store/useHabitStore';
+import { useAnchorStore } from './src/store/useAnchorStore';
 import { supabase } from './src/lib/supabase';
-import * as Notifications from 'expo-notifications';
+import Notifications from './src/lib/notifications';
+import { applyDarkSystemNavBar } from './src/lib/navigationBar';
 
-if (Platform.OS !== 'web') {
+if (Notifications) {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowAlert: true,
@@ -29,29 +44,51 @@ if (Platform.OS !== 'web') {
 
 export default function App() {
   const systemColorScheme = useColorScheme();
-  const themePreference = useHabitStore((state) => state.themePreference);
+  const themePreference = useAnchorStore((state) => state.themePreference);
   const activeScheme = themePreference === 'system' ? (systemColorScheme || 'light') : themePreference;
   const theme = colors[activeScheme] || colors.light;
   const isDarkMode = activeScheme === 'dark';
   
-  const hasHabits = useHabitStore((state) => state.habits.length > 0);
-  const isLoggedIn = useHabitStore((state) => state.isLoggedIn);
-  const setLoggedIn = useHabitStore((state) => state.setLoggedIn);
-  const hasSeenOnboarding = useHabitStore((state) => state.hasSeenOnboarding);
-  const setHasSeenOnboarding = useHabitStore((state) => state.setHasSeenOnboarding);
+  const hasHabits = useAnchorStore((state) => state.habits.length > 0);
+  const isLoggedIn = useAnchorStore((state) => state.isLoggedIn);
+  const setLoggedIn = useAnchorStore((state) => state.setLoggedIn);
+  const hasSeenOnboarding = useAnchorStore((state) => state.hasSeenOnboarding);
+  const setHasSeenOnboarding = useAnchorStore((state) => state.setHasSeenOnboarding);
   
   const [isReady, setIsReady] = useState(false);
   const [activeTab, setActiveTab] = useState('Home');
-  const habitModal = useHabitStore((state) => state.habitModal);
-  const openHabitModal = useHabitStore((state) => state.openHabitModal);
-  const closeHabitModal = useHabitStore((state) => state.closeHabitModal);
+  const [quickAddVisible, setQuickAddVisible] = useState(false);
+  const [shareModalVisible, setShareModalVisible] = useState(false);
+  const celebration = useAnchorStore((state) => state.celebration);
+  const dismissCelebration = useAnchorStore((state) => state.dismissCelebration);
+  const habitModal = useAnchorStore((state) => state.habitModal);
+  const openHabitModal = useAnchorStore((state) => state.openHabitModal);
+  const closeHabitModal = useAnchorStore((state) => state.closeHabitModal);
+  const taskModal = useAnchorStore((state) => state.taskModal);
+  const openTaskModal = useAnchorStore((state) => state.openTaskModal);
+  const closeTaskModal = useAnchorStore((state) => state.closeTaskModal);
+  const goalModal = useAnchorStore((state) => state.goalModal);
+  const openGoalModal = useAnchorStore((state) => state.openGoalModal);
+  const closeGoalModal = useAnchorStore((state) => state.closeGoalModal);
+
+  const handleQuickAdd = () => {
+    if (activeTab === 'Tasks') {
+      openTaskModal(null, format(new Date(), 'yyyy-MM-dd'));
+    } else if (activeTab === 'Habits') {
+      openHabitModal();
+    } else if (activeTab === 'Goals') {
+      openGoalModal();
+    } else {
+      setQuickAddVisible(true);
+    }
+  };
 
   useEffect(() => {
     // Check initial Supabase session
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
         setLoggedIn(true);
-        useHabitStore.getState().fetchCloudData();
+        useAnchorStore.getState().fetchCloudData();
       }
       setIsReady(true);
     });
@@ -60,7 +97,7 @@ export default function App() {
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' || session) {
         setLoggedIn(true);
-        useHabitStore.getState().fetchCloudData();
+        useAnchorStore.getState().fetchCloudData();
       } else if (event === 'SIGNED_OUT') {
         setLoggedIn(false);
       }
@@ -72,7 +109,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (Platform.OS === 'web') return;
+    applyDarkSystemNavBar();
+  }, [activeScheme]);
+
+  useEffect(() => {
+    if (!Notifications) return;
     // Request notification permissions
     const requestPermissions = async () => {
       const { status } = await Notifications.getPermissionsAsync();
@@ -93,7 +134,7 @@ export default function App() {
         if (match && match[1]) {
           const habitId = match[1];
           const today = format(new Date(), 'yyyy-MM-dd');
-          useHabitStore.getState().toggleCompletion(habitId, today);
+          useAnchorStore.getState().toggleCompletion(habitId, today);
         }
       }
     };
@@ -156,22 +197,128 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <View style={{ flex: 1, backgroundColor: theme.background }}>
+      <View style={{ flex: 1, backgroundColor: theme.navDockBg }}>
         <StatusBar style={isDarkMode ? 'light' : 'dark'} />
-        <View style={{ flex: 1 }}>
-          {activeTab === 'Home' && <HomeScreen theme={theme} />}
-          {activeTab === 'Stats' && <StatsScreen theme={theme} />}
-          {activeTab === 'Settings' && <SettingsScreen theme={theme} />}
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: theme.background,
+            borderBottomLeftRadius: 30,
+            borderBottomRightRadius: 30,
+            overflow: 'hidden',
+          }}
+        >
+          <AtmosphericGradient theme={theme} height={270} />
+          <TopNavBar 
+            activeTab={activeTab} 
+            setActiveTab={setActiveTab} 
+            theme={theme} 
+          />
+          <FadeSlideIn key={activeTab} offsetY={6} duration={180} style={{ flex: 1 }}>
+            {activeTab === 'Home' && <HomeScreen theme={theme} />}
+            {activeTab === 'Tasks' && <TasksScreen theme={theme} />}
+            {activeTab === 'Habits' && <HabitsScreen theme={theme} />}
+            {activeTab === 'Goals' && <GoalsScreen theme={theme} />}
+            {activeTab === 'Stats' && (
+              <StatsScreen theme={theme} onOpenShare={() => setShareModalVisible(true)} />
+            )}
+            {activeTab === 'Settings' && <SettingsScreen theme={theme} />}
+          </FadeSlideIn>
         </View>
-        <BottomTabBar 
-          activeTab={activeTab} 
-          setActiveTab={setActiveTab} 
-          theme={theme} 
-          onAddPress={() => openHabitModal()} 
+        <BottomTabBar
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          onQuickAdd={handleQuickAdd}
+          theme={theme}
         />
+        <BottomSheet
+          visible={quickAddVisible}
+          onClose={() => setQuickAddVisible(false)}
+          theme={theme}
+        >
+          <Title color={theme.text} style={{ fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.4, marginBottom: 14 }}>
+            Create new
+          </Title>
+          <View style={{ gap: 10, paddingBottom: 8 }}>
+            <TouchableOpacity
+              style={[quickStyles.option, { backgroundColor: theme.surface, borderColor: theme.border }]}
+              onPress={() => {
+                setQuickAddVisible(false);
+                openTaskModal(null, format(new Date(), 'yyyy-MM-dd'));
+              }}
+              activeOpacity={0.75}
+            >
+              <CheckCircle size={20} color={theme.primary} weight="duotone" />
+              <View style={{ flex: 1 }}>
+                <Title color={theme.text} style={{ fontSize: 15 }}>New Task</Title>
+                <Body color={theme.textSecondary} style={{ fontSize: 12 }}>One-off to-do with optional due time & goal</Body>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[quickStyles.option, { backgroundColor: theme.surface, borderColor: theme.border }]}
+              onPress={() => {
+                setQuickAddVisible(false);
+                openHabitModal();
+              }}
+              activeOpacity={0.75}
+            >
+              <Repeat size={20} color={theme.success} weight="duotone" />
+              <View style={{ flex: 1 }}>
+                <Title color={theme.text} style={{ fontSize: 15 }}>New Habit</Title>
+                <Body color={theme.textSecondary} style={{ fontSize: 12 }}>Daily or weekly routine to build or break</Body>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[quickStyles.option, { backgroundColor: theme.surface, borderColor: theme.border }]}
+              onPress={() => {
+                setQuickAddVisible(false);
+                openGoalModal();
+              }}
+              activeOpacity={0.75}
+            >
+              <Target size={20} color={theme.warning} weight="duotone" />
+              <View style={{ flex: 1 }}>
+                <Title color={theme.text} style={{ fontSize: 15 }}>New Goal</Title>
+                <Body color={theme.textSecondary} style={{ fontSize: 12 }}>Longer-term target with milestones</Body>
+              </View>
+            </TouchableOpacity>
+          </View>
+        </BottomSheet>
         <AddHabitModal visible={habitModal?.visible} onClose={closeHabitModal} theme={theme} habitId={habitModal?.habitId} />
+        <AddTaskModal visible={taskModal?.visible} onClose={closeTaskModal} theme={theme} taskId={taskModal?.taskId} defaultDate={taskModal?.defaultDate} defaultGoalId={taskModal?.defaultGoalId} />
+        <AddGoalModal visible={goalModal?.visible} onClose={closeGoalModal} theme={theme} goalId={goalModal?.goalId} />
+        <CelebrationModal
+          visible={celebration?.visible}
+          title={celebration?.title}
+          subtitle={celebration?.subtitle}
+          badge={celebration?.badge}
+          onShare={() => {
+            dismissCelebration();
+            setShareModalVisible(true);
+          }}
+          onClose={dismissCelebration}
+          theme={theme}
+        />
+        <ShareInsightModal
+          visible={shareModalVisible}
+          onClose={() => setShareModalVisible(false)}
+          theme={theme}
+        />
         <PopupSheet theme={theme} />
       </View>
     </SafeAreaProvider>
   );
 }
+
+const quickStyles = StyleSheet.create({
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 15,
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: 12,
+  },
+});

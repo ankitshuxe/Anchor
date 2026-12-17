@@ -1,23 +1,28 @@
 {
   "expo": {
-    "name": "ZenHabit",
-    "slug": "ZenHabit",
+    "name": "Anchor",
+    "slug": "anchor",
     "version": "1.0.0",
     "orientation": "portrait",
-    "scheme": "zenhabit",
+    "scheme": "anchor",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "com.ankitshuxe.zenhabit"
+      "package": "com.ankitshuxe.anchor"
+    },
+    "androidNavigationBar": {
+      "barStyle": "light-content",
+      "backgroundColor": "#000000"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -26,7 +31,15 @@
       "@react-native-community/datetimepicker",
       "expo-web-browser",
       "expo-notifications",
-      "@react-native-google-signin/google-signin"
+      "@react-native-google-signin/google-signin",
+      "expo-status-bar",
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false,
+          "style": "dark"
+        }
+      ]
     ]
   }
 }

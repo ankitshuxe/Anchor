@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
   scroll: { gap: 12, paddingVertical: 4 },
   iconBtn: {
     padding: 12,
-    borderRadius: 8, // Flatten from 16 to 8
+    borderRadius: 4,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center'

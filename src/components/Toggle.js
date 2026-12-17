@@ -8,34 +8,37 @@ export default function Toggle({ value, onValueChange, theme }) {
     Animated.timing(slideAnim, {
       toValue: value ? 1 : 0,
       duration: 200,
-      useNativeDriver: false
+      useNativeDriver: false,
     }).start();
   }, [value]);
 
   const backgroundColor = slideAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: ['transparent', theme.primary]
-  });
-
-  const borderColor = slideAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [theme.border, theme.primary]
+    outputRange: [theme.surfaceMuted, theme.success],
   });
 
   const translateX = slideAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [3, 21]
-  });
-
-  const thumbColor = slideAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [theme.textSecondary, theme.primaryText]
+    outputRange: [2, 22],
   });
 
   return (
-    <TouchableOpacity activeOpacity={0.8} onPress={() => onValueChange(!value)}>
-      <Animated.View style={[styles.track, { backgroundColor, borderColor }]}>
-        <Animated.View style={[styles.thumb, { transform: [{ translateX }], backgroundColor: thumbColor }]} />
+    <TouchableOpacity
+      activeOpacity={0.85}
+      onPress={() => onValueChange(!value)}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+    >
+      <Animated.View style={[styles.track, { backgroundColor }]}>
+        <Animated.View
+          style={[
+            styles.thumb,
+            {
+              transform: [{ translateX }],
+              backgroundColor: '#FFFFFF',
+            },
+          ]}
+        />
       </Animated.View>
     </TouchableOpacity>
   );
@@ -43,15 +46,14 @@ export default function Toggle({ value, onValueChange, theme }) {
 
 const styles = StyleSheet.create({
   track: {
-    width: 44,
-    height: 24,
-    borderRadius: 4,
-    borderWidth: 1,
+    width: 50,
+    height: 30,
+    borderRadius: 15,
     justifyContent: 'center',
   },
   thumb: {
-    width: 18,
-    height: 18,
-    borderRadius: 2,
-  }
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+  },
 });

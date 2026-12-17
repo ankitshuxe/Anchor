@@ -1,46 +1,100 @@
 import React from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { Check, Flame } from 'phosphor-react-native';
 import { Title, Caption } from './Typography';
-import { IconMap } from './IconMap';
+import { AnimatedCheckbox } from '../theme/motion';
 
-function HabitCard({ habit, theme, dateStr, onToggle, onLongPress }) {
+function HabitCard({
+  habit,
+  theme,
+  dateStr,
+  onToggle,
+  onPressBody,
+  onLongPress,
+}) {
   const current = habit.completions[dateStr] || 0;
   const isCompleted = current > 0;
   const streak = habit.currentStreak || 0;
   const isBreak = habit.goalType === 'break';
-  const IconComp = IconMap[habit.icon] || IconMap['Activity'];
 
   return (
-    <TouchableOpacity 
+    <View
       style={[
-        styles.card, 
-        { borderBottomColor: theme.border },
-        isBreak && !isCompleted && { backgroundColor: theme.danger + '08' } // very subtle red tint for break habits
-      ]} 
-      activeOpacity={0.7}
-      onLongPress={() => onLongPress(habit.id)}
-      onPress={() => onToggle(habit.id)}
+        styles.card,
+        {
+          backgroundColor: theme.surface,
+          borderColor: theme.border,
+        },
+      ]}
     >
-      <View style={styles.leftGroup}>
-        <View style={styles.titleRow}>
-          <IconComp color={isBreak ? theme.danger : theme.text} size={18} style={{ marginRight: 10, opacity: isCompleted ? 0.5 : 1 }} strokeWidth={2.5} />
-          <Title style={[styles.name, { color: isBreak ? theme.danger : theme.text, opacity: isCompleted ? 0.5 : 1, textDecorationLine: isCompleted ? 'line-through' : 'none' }]}>
-            {habit.name}
-          </Title>
-        </View>
-        <Caption style={{ color: theme.textSecondary, marginLeft: 28 }}>
-          STREAK • {streak} {streak === 1 ? 'DAY' : 'DAYS'}
-        </Caption>
-      </View>
+      <AnimatedCheckbox
+        checked={isCompleted}
+        onPress={() => onToggle(habit.id)}
+        size={22}
+        borderRadius={7}
+        borderColor={
+          isCompleted
+            ? isBreak
+              ? theme.success
+              : theme.primary
+            : theme.border
+        }
+        backgroundColor={
+          isCompleted
+            ? isBreak
+              ? theme.success
+              : theme.primary
+            : 'transparent'
+        }
+        style={styles.checkboxAlign}
+        accessibilityLabel={`Toggle habit ${habit.name}`}
+      >
+        {isCompleted && <Check size={12} color="#FFFFFF" weight="bold" />}
+      </AnimatedCheckbox>
 
-      <View style={styles.rightGroup}>
-        {isCompleted ? (
-          <View style={[styles.badge, { backgroundColor: isBreak ? theme.danger : theme.accent }]}>
-            <Caption style={styles.badgeText}>{isBreak ? 'RESISTED' : 'DONE'}</Caption>
+      <TouchableOpacity
+        style={styles.content}
+        activeOpacity={0.7}
+        onPress={() => (onPressBody ? onPressBody(habit.id) : onToggle(habit.id))}
+        onLongPress={() => onLongPress && onLongPress(habit.id)}
+      >
+        <Title
+          style={[
+            styles.name,
+            {
+              color: theme.text,
+              opacity: isCompleted ? 0.45 : 1,
+              textDecorationLine: isCompleted ? 'line-through' : 'none',
+            },
+          ]}
+        >
+          {habit.name}
+        </Title>
+
+        <View style={styles.rightMeta}>
+          {isBreak && (
+            <View style={[styles.typePill, { backgroundColor: theme.dangerSoft }]}>
+              <Caption color={theme.danger} style={styles.typeText}>
+                avoid
+              </Caption>
+            </View>
+          )}
+          <View style={[styles.streakPill, { backgroundColor: theme.background }]}>
+            <Flame
+              size={12}
+              color={streak > 0 ? theme.warning : theme.textSecondary}
+              weight={streak > 0 ? 'duotone' : 'regular'}
+            />
+            <Caption
+              color={streak > 0 ? theme.text : theme.textSecondary}
+              style={styles.streakText}
+            >
+              {streak}d
+            </Caption>
           </View>
-        ) : null}
-      </View>
-    </TouchableOpacity>
+        </View>
+      </TouchableOpacity>
+    </View>
   );
 }
 
@@ -49,38 +103,56 @@ export default React.memo(HabitCard);
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    marginBottom: 8,
+    gap: 13,
+  },
+  checkboxAlign: {
+    marginTop: 1,
+  },
+  content: {
+    flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    paddingHorizontal: 8,
-    marginHorizontal: -8, // compensate for padding to keep alignment
-    borderRadius: 8,
-  },
-  leftGroup: {
-    flexDirection: 'column',
-    justifyContent: 'center',
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 6,
+    gap: 10,
   },
   name: {
-    fontSize: 16,
-    fontWeight: '800',
+    flex: 1,
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: '400',
   },
-  rightGroup: {
+  rightMeta: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
   },
-  badge: {
+  typePill: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 4,
+    borderRadius: 999,
   },
-  badgeText: {
-    color: '#FFFFFF',
-    fontWeight: '800',
-  }
+  typeText: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '600',
+  },
+  streakPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    gap: 4,
+  },
+  streakText: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '600',
+  },
 });

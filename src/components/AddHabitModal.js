@@ -1,26 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, TextInput, TouchableOpacity, ScrollView, Platform, Text } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { useHabitStore } from '../store/useHabitStore';
+import { useAnchorStore } from '../store/useAnchorStore';
 import BottomSheet from './BottomSheet';
 import Button from './Button';
 import SegmentedControl from './SegmentedControl';
-import TagSelector from './TagSelector';
 import IconSelector from './IconSelector';
 import Toggle from './Toggle';
-import { Title, Body, Caption } from './Typography';
+import { Title, Body, Caption, HELVETICA_FONT } from './Typography';
 import { format } from 'date-fns';
-import * as Notifications from 'expo-notifications';
+import Notifications from '../lib/notifications';
 
 export default function AddHabitModal({ visible, onClose, theme, habitId }) {
-  const addHabit = useHabitStore((state) => state.addHabit);
-  const updateHabit = useHabitStore((state) => state.updateHabit);
-  const habits = useHabitStore((state) => state.habits);
+  const addHabit = useAnchorStore((state) => state.addHabit);
+  const updateHabit = useAnchorStore((state) => state.updateHabit);
+  const habits = useAnchorStore((state) => state.habits);
+  const showPopup = useAnchorStore((state) => state.showPopup);
   
   const [goalType, setGoalType] = useState('Build habit');
   const [name, setName] = useState('');
+  const [notes, setNotes] = useState('');
   const [icon, setIcon] = useState('Activity');
-  const [tags, setTags] = useState([]);
   const [everyDay, setEveryDay] = useState(true);
   const [selectedDays, setSelectedDays] = useState([0, 1, 2, 3, 4, 5, 6]); // 0 = Sunday, 1 = Monday
   const [startDate, setStartDate] = useState(new Date());
@@ -37,9 +37,9 @@ export default function AddHabitModal({ visible, onClose, theme, habitId }) {
         const habitToEdit = habits.find(h => h.id === habitId);
         if (habitToEdit) {
           setName(habitToEdit.name);
+          setNotes(habitToEdit.notes || '');
           setGoalType(habitToEdit.goalType === 'break' ? 'Break habit' : 'Build habit');
           setIcon(habitToEdit.icon);
-          setTags(habitToEdit.tags || []);
           setStartDate(new Date(habitToEdit.startDate || Date.now()));
           
           if (habitToEdit.frequency && habitToEdit.frequency.type === 'weekly') {
@@ -58,9 +58,9 @@ export default function AddHabitModal({ visible, onClose, theme, habitId }) {
         }
       } else {
         setName('');
+        setNotes('');
         setGoalType('Build habit');
         setIcon('Activity');
-        setTags([]);
         setStartDate(new Date());
         setEveryDay(true);
         setSelectedDays([0, 1, 2, 3, 4, 5, 6]);
@@ -77,11 +77,6 @@ export default function AddHabitModal({ visible, onClose, theme, habitId }) {
     }
   }, [goalType]);
 
-  const handleToggleTag = (tag) => {
-    if (tags.includes(tag)) setTags(tags.filter(t => t !== tag));
-    else setTags([...tags, tag]);
-  };
-
   const handleToggleDay = (dayIndex) => {
     if (selectedDays.includes(dayIndex)) {
       if (selectedDays.length > 1) {
@@ -96,20 +91,21 @@ export default function AddHabitModal({ visible, onClose, theme, habitId }) {
     if (!name.trim()) return;
     
     // Request notification permissions if reminder is enabled
-    if (reminderEnabled && Platform.OS !== 'web') {
+    if (reminderEnabled && Notifications) {
       const { status } = await Notifications.requestPermissionsAsync();
       if (status !== 'granted') {
-        alert('Please enable notifications in settings to receive reminders.');
+        showPopup('Notifications Disabled', 'Please enable notifications in your device settings to receive habit reminders.');
         setReminderEnabled(false);
         return;
       }
     }
 
     const payload = {
-      name,
+      name: name.trim(),
+      notes: notes.trim(),
       goalType: goalType === 'Build habit' ? 'build' : 'break',
-      icon, 
-      tags,
+      icon,
+      tags: [],
       startDate: startDate.toISOString(),
       frequency: everyDay ? { type: 'daily' } : { type: 'weekly', days: selectedDays },
       reminderTime: reminderEnabled ? reminderTime.toISOString() : null,
@@ -134,31 +130,39 @@ export default function AddHabitModal({ visible, onClose, theme, habitId }) {
           theme={theme} 
         />
 
-        <Caption style={[styles.label, { color: theme.textSecondary }]}>Name</Caption>
+        <Caption style={[styles.label, { color: theme.textSecondary }]}>NAME</Caption>
         <TextInput
-          style={[styles.input, { color: theme.text, borderColor: theme.border }]}
+          style={[styles.input, { color: theme.text, backgroundColor: theme.surface, borderColor: theme.border }]}
           placeholder={goalType === 'Break habit' ? "Smoking, junk food, etc." : "Read for 30m, code, etc."}
           placeholderTextColor={theme.textSecondary}
           value={name}
           onChangeText={setName}
         />
 
+        <Caption style={[styles.label, { color: theme.textSecondary }]}>NOTES (OPTIONAL)</Caption>
+        <TextInput
+          style={[styles.notesInput, { color: theme.text, backgroundColor: theme.surface, borderColor: theme.border }]}
+          placeholder="Why this habit matters or cues..."
+          placeholderTextColor={theme.textSecondary}
+          value={notes}
+          onChangeText={setNotes}
+          multiline
+        />
+
         {goalType === 'Break habit' && (
-          <Body style={{ fontSize: 12, color: theme.danger, marginTop: 8 }}>
-            Break habits are marked in red. The goal is to avoid doing them.
+          <Body style={{ color: theme.textSecondary, marginTop: 8 }}>
+            Break habits track days you avoid them.
           </Body>
         )}
-        
-        <IconSelector selectedIcon={icon} onSelectIcon={setIcon} theme={theme} isBreak={goalType === 'Break habit'} />
 
-        <Caption style={[styles.label, { color: theme.textSecondary }]}>Start date</Caption>
-        <TouchableOpacity style={[styles.input, { borderColor: theme.border, justifyContent: 'center' }]} onPress={() => setShowDatePicker(true)}>
-          <Body style={{ color: theme.text, fontSize: 16 }}>
+        <Caption style={[styles.label, { color: theme.textSecondary }]}>START DATE</Caption>
+        <TouchableOpacity style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, justifyContent: 'center' }]} onPress={() => setShowDatePicker(true)}>
+          <Body style={{ color: theme.text }}>
             {format(startDate, 'MMMM d, yyyy')}
           </Body>
         </TouchableOpacity>
 
-        {showDatePicker && (
+        {showDatePicker && Platform.OS !== 'web' && (
           <DateTimePicker
             value={startDate}
             mode="date"
@@ -173,8 +177,8 @@ export default function AddHabitModal({ visible, onClose, theme, habitId }) {
           />
         )}
 
-        <View style={styles.row}>
-          <Caption style={{ color: theme.textSecondary }}>Every day</Caption>
+        <View style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <Body style={{ color: theme.text, fontWeight: '500' }}>Every day</Body>
           <Toggle value={everyDay} onValueChange={setEveryDay} theme={theme} />
         </View>
 
@@ -183,7 +187,7 @@ export default function AddHabitModal({ visible, onClose, theme, habitId }) {
             {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((dayChar, i) => (
               <TouchableOpacity 
                 key={i}
-                style={[styles.dayCircle, selectedDays.includes(i) ? { backgroundColor: theme.primary, borderColor: theme.primary } : { borderColor: theme.border }]}
+                style={[styles.dayCircle, selectedDays.includes(i) ? { backgroundColor: theme.primary, borderColor: theme.primary } : { backgroundColor: theme.surface, borderColor: theme.border }]}
                 onPress={() => handleToggleDay(i)}
               >
                 <Body style={{ color: selectedDays.includes(i) ? theme.primaryText : theme.textSecondary, fontWeight: 'bold' }}>{dayChar}</Body>
@@ -192,20 +196,20 @@ export default function AddHabitModal({ visible, onClose, theme, habitId }) {
           </View>
         )}
 
-        <View style={styles.row}>
-          <Caption style={{ color: theme.textSecondary }}>Daily Reminder</Caption>
+        <View style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <Body style={{ color: theme.text, fontWeight: '500' }}>Daily Reminder</Body>
           <Toggle value={reminderEnabled} onValueChange={setReminderEnabled} theme={theme} />
         </View>
 
         {reminderEnabled && (
-          <TouchableOpacity style={[styles.input, { borderColor: theme.border, justifyContent: 'center', marginBottom: 16 }]} onPress={() => setShowTimePicker(true)}>
-            <Body style={{ color: theme.text, fontSize: 16 }}>
+          <TouchableOpacity style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, justifyContent: 'center', marginTop: 10, marginBottom: 8 }]} onPress={() => setShowTimePicker(true)}>
+            <Body style={{ color: theme.text }}>
               {format(reminderTime, 'h:mm a')}
             </Body>
           </TouchableOpacity>
         )}
 
-        {showTimePicker && (
+        {showTimePicker && Platform.OS !== 'web' && (
           <DateTimePicker
             value={reminderTime}
             mode="time"
@@ -220,14 +224,12 @@ export default function AddHabitModal({ visible, onClose, theme, habitId }) {
           />
         )}
 
-        <TagSelector selectedTags={tags} onToggleTag={handleToggleTag} theme={theme} />
-
         <View style={styles.footer}>
           <Button 
             title="Cancel" 
             onPress={onClose} 
             theme={theme} 
-            variant="outline" 
+            variant="surface" 
             style={{ flex: 1 }}
           />
           <Button 
@@ -244,24 +246,49 @@ export default function AddHabitModal({ visible, onClose, theme, habitId }) {
 }
 
 const styles = StyleSheet.create({
-  label: { marginBottom: 8, marginTop: 16 },
+  label: {
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+    marginBottom: 8,
+    marginTop: 16,
+  },
   input: {
-    borderBottomWidth: 1,
-    paddingVertical: 12,
+    fontFamily: HELVETICA_FONT,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    lineHeight: 22,
     fontSize: 16,
-    fontWeight: '800', // Making input bolder to match aesthetic
-    height: 50,
+    fontWeight: '600',
+    minHeight: 50,
+  },
+  notesInput: {
+    fontFamily: HELVETICA_FONT,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 14,
+    lineHeight: 20,
+    minHeight: 52,
   },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginVertical: 16
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginTop: 14,
   },
   daysRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginTop: 12,
+    marginBottom: 4,
   },
   dayCircle: {
     width: 40,

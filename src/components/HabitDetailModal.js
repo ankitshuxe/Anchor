@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, Dimensions, Animated, Text } from 'react-native';
-import { X, ChevronDown } from 'lucide-react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Dimensions, Animated, Text, Platform } from 'react-native';
+import { X, CaretDown } from 'phosphor-react-native';
 import { IconMap } from './IconMap';
 import { subDays, startOfWeek, eachDayOfInterval, format, startOfMonth, subMonths, isSameMonth } from 'date-fns';
 import BottomSheet from './BottomSheet';
 import SegmentedControl from './SegmentedControl';
-import { useHabitStore } from '../store/useHabitStore';
+import { useAnchorStore } from '../store/useAnchorStore';
 import { Heading, Title, Body, Caption } from './Typography';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export default function HabitDetailModal({ visible, onClose, habitId, theme }) {
-  const habits = useHabitStore((state) => state.habits);
+  const habits = useAnchorStore((state) => state.habits);
   const habit = habits.find(h => h.id === habitId);
   const [range, setRange] = useState('Year');
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
@@ -23,7 +23,7 @@ export default function HabitDetailModal({ visible, onClose, habitId, theme }) {
     Animated.timing(rotateAnim, {
       toValue: isHistoryExpanded ? 1 : 0,
       duration: 300,
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== 'web',
     }).start();
   }, [isHistoryExpanded]);
 
@@ -169,7 +169,7 @@ export default function HabitDetailModal({ visible, onClose, habitId, theme }) {
               }) 
             }] 
           }}>
-            <ChevronDown color={theme.textSecondary} size={24} />
+            <CaretDown color={theme.textSecondary} size={22} />
           </Animated.View>
         </TouchableOpacity>
 
@@ -222,7 +222,7 @@ export default function HabitDetailModal({ visible, onClose, habitId, theme }) {
 const styles = StyleSheet.create({
   scrollContent: { paddingBottom: 40 },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: 32 },
-  closeBtn: { width: 44, height: 44, borderRadius: 8, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
+  closeBtn: { width: 44, height: 44, borderRadius: 4, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
   segmentWrap: { flex: 1, marginLeft: 16, marginTop: 20 },
   flatCard: { paddingBottom: 16, marginBottom: 16 },
   habitHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 32 },

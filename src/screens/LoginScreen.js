@@ -4,23 +4,34 @@ import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import Button from '../components/Button';
 import BottomSheet from '../components/BottomSheet';
-import { useHabitStore } from '../store/useHabitStore';
-import { Mail, User } from 'lucide-react-native';
+import AtmosphericGradient from '../components/AtmosphericGradient';
+import { useAnchorStore } from '../store/useAnchorStore';
+import { Envelope, User } from 'phosphor-react-native';
 import { GoogleIcon, AppleIcon } from '../components/SocialIcons';
 import { Heading, Title, Body, Caption } from '../components/Typography';
+import { FadeSlideIn } from '../theme/motion';
 import { supabase, isConfigured } from '../lib/supabase';
-import { GoogleSignin, isSuccessResponse, isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
+
+let GoogleSigninModule = null;
+if (Platform.OS !== 'web') {
+  try {
+    GoogleSigninModule = require('@react-native-google-signin/google-signin');
+    if (GoogleSigninModule?.GoogleSignin?.configure) {
+      GoogleSigninModule.GoogleSignin.configure({
+        webClientId: '100342460316-rdv228qkjeon4nkgca04c9tuj1bd730c.apps.googleusercontent.com',
+      });
+    }
+  } catch (e) {
+    // Not available in standard Expo Go
+  }
+}
 
 WebBrowser.maybeCompleteAuthSession();
 
-GoogleSignin.configure({
-  webClientId: '100342460316-rdv228qkjeon4nkgca04c9tuj1bd730c.apps.googleusercontent.com',
-});
-
 export default function LoginScreen({ theme }) {
-  const setLoggedIn = useHabitStore((state) => state.setLoggedIn);
-  const setUserName = useHabitStore((state) => state.setUserName);
-  const showPopup = useHabitStore((state) => state.showPopup);
+  const setLoggedIn = useAnchorStore((state) => state.setLoggedIn);
+  const setUserName = useAnchorStore((state) => state.setUserName);
+  const showPopup = useAnchorStore((state) => state.showPopup);
   const [mode, setMode] = useState('home'); // 'home' or 'email'
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState('');
@@ -34,8 +45,13 @@ export default function LoginScreen({ theme }) {
   };
 
   const handleGoogleAuth = async () => {
+    if (!GoogleSigninModule?.GoogleSignin?.hasPlayServices) {
+      // In Expo Go, native Google Play Services auth module isn't linked, fallback to OAuth browser flow
+      return handleOAuth('google');
+    }
     setLoading(true);
     try {
+      const { GoogleSignin, isSuccessResponse, isErrorWithCode, statusCodes } = GoogleSigninModule;
       await GoogleSignin.hasPlayServices();
       const response = await GoogleSignin.signIn();
       
@@ -53,7 +69,8 @@ export default function LoginScreen({ theme }) {
         }
       }
     } catch (error) {
-      if (isErrorWithCode(error)) {
+      const { isErrorWithCode, statusCodes } = GoogleSigninModule || {};
+      if (isErrorWithCode && isErrorWithCode(error)) {
         if (error.code !== statusCodes.SIGN_IN_CANCELLED && error.code !== statusCodes.IN_PROGRESS) {
            showPopup('Google Auth Error', error.message);
         }
@@ -143,54 +160,60 @@ export default function LoginScreen({ theme }) {
 
   const renderHome = () => (
     <View style={styles.content}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-        <Heading color={theme.text} style={styles.title}>ZenHabit</Heading>
-        <Heading color={theme.accent} style={styles.title}>.</Heading>
-      </View>
-      <Body color={theme.textSecondary} style={styles.subtitle}>Choose how you want to sign in.</Body>
+      <FadeSlideIn delay={30} offsetY={12}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+          <Heading color={theme.primary} style={styles.title}>/</Heading>
+          <Heading color={theme.text} style={styles.title}>anchor</Heading>
+        </View>
+        <Body color={theme.textSecondary} style={styles.subtitle}>Choose how you want to sign in.</Body>
+      </FadeSlideIn>
 
-      <Button 
-        title="Continue with Email" 
-        onPress={() => setMode('email')} 
-        theme={theme} 
-        variant="card" 
-        icon={<Mail color={theme.text} size={20} strokeWidth={2} />} 
-        style={{ marginBottom: 16 }}
-      />
-
-      <Button 
-        title="Continue as Guest" 
-        onPress={handleGuestAuth} 
-        theme={theme} 
-        variant="card" 
-        icon={<User color={theme.text} size={20} strokeWidth={2} />} 
-        style={{ marginBottom: 32 }}
-      />
-
-      <View style={styles.divider}>
-        <View style={[styles.line, { backgroundColor: theme.border }]} />
-        <Caption color={theme.textSecondary} style={styles.orText}>OR SIGN IN WITH</Caption>
-        <View style={[styles.line, { backgroundColor: theme.border }]} />
-      </View>
-      
-      <View style={{ flexDirection: 'row', gap: 16 }}>
+      <FadeSlideIn delay={90} offsetY={14}>
         <Button 
-          title="Google" 
-          onPress={handleGoogleAuth} 
+          title="Continue with Email" 
+          onPress={() => setMode('email')} 
           theme={theme} 
           variant="card" 
-          icon={<GoogleIcon color={theme.text} size={20} />} 
-          style={{ flex: 1 }}
+          icon={<Envelope color={theme.text} size={20} weight="regular" />} 
+          style={{ marginBottom: 16 }}
         />
+
         <Button 
-          title="Apple" 
-          onPress={() => handleOAuth('apple')} 
+          title="Continue as Guest" 
+          onPress={handleGuestAuth} 
           theme={theme} 
           variant="card" 
-          icon={<AppleIcon color={theme.text} size={20} />} 
-          style={{ flex: 1 }}
+          icon={<User color={theme.text} size={20} weight="regular" />} 
+          style={{ marginBottom: 32 }}
         />
-      </View>
+      </FadeSlideIn>
+
+      <FadeSlideIn delay={150} offsetY={14}>
+        <View style={styles.divider}>
+          <View style={[styles.line, { backgroundColor: theme.border }]} />
+          <Caption color={theme.textSecondary} style={styles.orText}>OR SIGN IN WITH</Caption>
+          <View style={[styles.line, { backgroundColor: theme.border }]} />
+        </View>
+        
+        <View style={{ flexDirection: 'row', gap: 16 }}>
+          <Button 
+            title="Google" 
+            onPress={handleGoogleAuth} 
+            theme={theme} 
+            variant="card" 
+            icon={<GoogleIcon color={theme.text} size={20} />} 
+            style={{ flex: 1 }}
+          />
+          <Button 
+            title="Apple" 
+            onPress={() => handleOAuth('apple')} 
+            theme={theme} 
+            variant="card" 
+            icon={<AppleIcon color={theme.text} size={20} />} 
+            style={{ flex: 1 }}
+          />
+        </View>
+      </FadeSlideIn>
     </View>
   );
 
@@ -258,6 +281,7 @@ export default function LoginScreen({ theme }) {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <AtmosphericGradient theme={theme} height={280} />
       {renderHome()}
       <BottomSheet visible={mode === 'email'} onClose={() => setMode('home')} theme={theme}>
         {renderEmailForm()}
@@ -284,6 +308,6 @@ const styles = StyleSheet.create({
   sheetContent: { paddingVertical: 10, paddingBottom: 20 },
   inputContainer: { marginBottom: 20 },
   label: { marginBottom: 8 },
-  input: { borderWidth: 1, borderRadius: 8, padding: 16, fontSize: 16 },
+  input: { borderWidth: 1, borderRadius: 4, padding: 16, fontSize: 16 },
   switchBtn: { marginTop: 24, padding: 8 }
 });
