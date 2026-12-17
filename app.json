@@ -40,6 +40,16 @@
           "style": "dark"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "expo-navigation-bar": {
+        "enforceContrast": false,
+        "style": "dark"
+      },
+      "eas": {
+        "projectId": "a9b2a5c8-83d0-4d79-942b-ced6191ce9a9"
+      }
+    },
+    "owner": "grim_ash"
   }
 }
